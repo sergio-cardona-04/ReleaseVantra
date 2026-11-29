@@ -15,6 +15,7 @@ test('landing con identidad, efectos reales y navegación sin errores', async ({
   await expect(page.locator('.hero-subtitle .text-type__sr')).toHaveText('Controla cada versión.');
   await expect(page.locator('.hero-subtitle .text-type__content')).toContainText(
     'Controla cada versión.',
+    { timeout: 10_000 },
   );
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('.hero .button-row a')).toHaveCount(1);

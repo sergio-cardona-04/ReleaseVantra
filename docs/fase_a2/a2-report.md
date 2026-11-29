@@ -68,6 +68,8 @@ La rama se publicó con `dac74a8` y se abrió el [PR #1](https://github.com/serg
 
 Antes del merge se corrigió la navegación para esperar las fuentes y la estabilización del layout, conservando la cancelación al cambiar de ruta. La prueba ahora retrasa las fuentes 1200 ms. La comprobación de la línea del tiempo espera el paso activo antes de medir el movimiento de 40 px, manteniendo la precisión original. El merge queda condicionado a una nueva ejecución remota aprobada; el historial y los resultados finales quedan vinculados al PR.
 
+La siguiente ejecución aprobó toda la matriz Node 24 y las correcciones de navegación en Node 26. Este último runner agotó los 5 segundos de espera mientras todavía escribía el último tramo del subtítulo. La aserción mantiene el texto completo exacto y permite hasta 10 segundos para terminar esa animación; no se modifican su velocidad ni los timeouts globales de la suite.
+
 ## 1. Resultado
 
 La base A1 se convirtió en un prototipo de ReleaseVantra con landing pública, identidad oscura, registro e invitaciones conceptuales y navegación empresarial. Los módulos representativos tienen estados y acciones explorables, sin crear cuentas, membresías, aprobaciones ni ejecuciones reales.
