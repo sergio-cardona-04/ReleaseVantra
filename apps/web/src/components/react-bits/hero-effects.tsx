@@ -1,21 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
 import { useReducedMotion } from '@/hooks/use-motion';
-import { Button } from '@/components/ui/button';
 
 const GradientASCII = lazy(() => import('./gradient-ascii'));
 const TechText = lazy(() => import('./tech-text'));
 const TextType = lazy(() => import('./text-type'));
-const subtitles = [
-  'Controla cada versión.',
-  'Aprueba cambios con confianza.',
-  'Ejecuta GitHub Actions con control.',
-  'Cada despliegue, con trazabilidad.',
-];
+const subtitle = 'Controla cada versión.';
 
 export function HeroEffects() {
   const reduced = useReducedMotion();
-  const [paused, setPaused] = useState(false);
+  const [settled, setSettled] = useState(false);
   const [visible, setVisible] = useState(true);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -25,9 +18,13 @@ export function HeroEffects() {
     if (ref.current) observer.observe(ref.current);
     return () => observer.disconnect();
   }, []);
-  const staticMode = reduced || paused || !visible;
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), 4600);
+    return () => clearTimeout(timer);
+  }, []);
+  const staticMode = reduced || !visible;
   return (
-    <div ref={ref} className="hero-effects">
+    <div ref={ref} className="hero-effects" data-settled={settled || reduced}>
       <div className="hero-background" aria-hidden="true">
         <div className="ascii-static">
           {Array.from({ length: 16 }, (_, i) => (
@@ -45,26 +42,28 @@ export function HeroEffects() {
               glyphOpacity={0.65}
               gradientOpacity={0.55}
               glow={0.12}
-              flicker={0.08}
+              flicker={settled ? 0 : 0.08}
               flow={0.25}
-              speed={0.35}
+              speed={settled ? 0 : 0.35}
+              grain={0}
               mouseInteraction={false}
               clickEffect="none"
               dpr={1}
+              intro={!settled}
             />
           </Suspense>
         )}
       </div>
       <div className="hero-wordmark">
         <h1>ReleaseVantra</h1>
-        {!staticMode && (
+        {!reduced && (
           <Suspense fallback={null}>
             <div className="tech-layer" aria-hidden="true">
               <TechText
                 text="ReleaseVantra"
-                fontSize={144}
+                fontSize="inherit"
                 fontWeight={600}
-                align="left"
+                align="center"
                 intro="metrics"
                 introDuration={1.6}
                 reveal="letter"
@@ -72,6 +71,7 @@ export function HeroEffects() {
                 clickKick={false}
                 labels={false}
                 guides={false}
+                selection={false}
                 specks={4}
                 sweep={false}
                 color="#FFFFFF"
@@ -83,33 +83,23 @@ export function HeroEffects() {
       </div>
       <div className="hero-subtitle">
         {staticMode ? (
-          <span>{subtitles[0]}</span>
+          <span>{subtitle}</span>
         ) : (
-          <Suspense fallback={<span>{subtitles[0]}</span>}>
+          <Suspense fallback={<span>{subtitle}</span>}>
             <TextType
-              text={subtitles}
+              text={subtitle}
               typingSpeed={55}
               pauseDuration={2200}
               deletingSpeed={35}
               typeEffect="fade"
               cursorStyle="bar"
               mistakes={0}
+              loop={false}
+              showCursor={!settled}
             />
           </Suspense>
         )}
       </div>
-      {!reduced && (
-        <Button
-          className="motion-toggle"
-          variant="ghost"
-          size="sm"
-          onClick={() => setPaused(!paused)}
-          aria-pressed={paused}
-        >
-          {paused ? <Play size={14} /> : <Pause size={14} />}
-          {paused ? 'Reanudar animaciones' : 'Pausar animaciones'}
-        </Button>
-      )}
     </div>
   );
 }

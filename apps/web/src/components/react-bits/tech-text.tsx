@@ -10,7 +10,7 @@ interface TechTextProps {
   text?: string;
   fontFamily?: string;
   fontWeight?: number;
-  fontSize?: number;
+  fontSize?: number | 'inherit';
   letterSpacing?: number;
   color?: string;
   accentColor?: string;
@@ -276,11 +276,13 @@ const TechText = ({
     };
 
     const ensureLayout = (s: Settings, ink: string): View => {
+      const requestedSize =
+        s.fontSize === 'inherit' ? parseFloat(getComputedStyle(container).fontSize) : s.fontSize;
       const key = [
         s.text,
         family(s),
         s.fontWeight,
-        s.fontSize,
+        requestedSize,
         s.letterSpacing,
         s.align,
         ink,
@@ -301,14 +303,14 @@ const TechText = ({
       }
 
       const probe = scratchCtx;
-      setFont(probe, s, s.fontSize);
+      setFont(probe, s, requestedSize);
       let m = probe.measureText(s.text);
       const fit = Math.min(
         1,
         (width * 0.9) / Math.max(m.actualBoundingBoxLeft + m.actualBoundingBoxRight, 1),
         (height * 0.66) / Math.max(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, 1),
       );
-      const size = s.fontSize * fit;
+      const size = requestedSize * fit;
       setFont(probe, s, size);
       m = probe.measureText(s.text);
       const inkWidth = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;

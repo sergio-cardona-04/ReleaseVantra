@@ -1,4 +1,5 @@
-﻿import { Link } from 'react-router-dom';
+import { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   GitBranch,
   ShieldCheck,
@@ -9,23 +10,56 @@ import {
   LockKeyhole,
   CircleDot,
   GitCommitHorizontal,
+  GitPullRequest,
+  SearchCheck,
 } from 'lucide-react';
 import { HeroEffects } from '@/components/react-bits/hero-effects';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/primitives';
-import { features } from '@/mocks/features';
+import { FeatureCarousel } from '@/components/feature-carousel';
 import { Pricing } from '@/components/pricing';
+import { useLandingMotion } from '@/hooks/use-landing-motion';
+
+const processSteps = [
+  { label: 'Conectar', text: 'Autoriza los repositorios de tu organización.', icon: GitBranch },
+  {
+    label: 'Solicitar',
+    text: 'Define versión, commit, ambiente y workflow.',
+    icon: GitPullRequest,
+  },
+  { label: 'Aprobar', text: 'Revisa el cambio según las políticas del equipo.', icon: ShieldCheck },
+  { label: 'Ejecutar', text: 'Sigue la ejecución y conserva su referencia.', icon: Workflow },
+  { label: 'Auditar', text: 'Consulta la evidencia de cada decisión.', icon: SearchCheck },
+];
+const securitySteps = [
+  {
+    icon: ShieldCheck,
+    title: 'Cinco roles definidos',
+    text: 'Administración, desarrollo, aprobación, operación y auditoría con recorridos propios.',
+  },
+  {
+    icon: LockKeyhole,
+    title: 'Contexto por organización',
+    text: 'Separación empresarial diseñada desde la estructura del producto.',
+  },
+  {
+    icon: FileClock,
+    title: 'Evidencia de las decisiones',
+    text: 'Identidad, versión y acciones reunidas para reconstruir cada despliegue.',
+  },
+];
 
 function ReleasePreview() {
   return (
     <div
       className="release-preview"
       role="img"
-      aria-label="Vista ilustrativa de Atlas API v2.4.0: solicitud en revisión, una de dos aprobaciones para Production y ejecución pendiente."
+      aria-label="Demostración de Atlas API v2.4.0: solicitud, una de dos aprobaciones para Production y ejecución pendiente."
     >
       <div className="preview-toolbar">
         <span>
-          <span className="window-dot" /> ReleaseVantra / Solicitudes
+          <span className="window-dot" />
+          ReleaseVantra / Solicitudes
         </span>
         <span>Demostración</span>
       </div>
@@ -52,27 +86,24 @@ function ReleasePreview() {
           <span>Production</span>
         </div>
         <div className="preview-path">
-          <div>
-            <span className="path-point done">
-              <Check size={16} />
-            </span>
-            <strong>Solicitud</strong>
-            <small>Versión definida</small>
-          </div>
-          <div>
-            <span className="path-point current">
-              <CircleDot size={16} />
-            </span>
-            <strong>Aprobación</strong>
-            <small>1 de 2 revisiones</small>
-          </div>
-          <div>
-            <span className="path-point">
-              <Workflow size={16} />
-            </span>
-            <strong>Ejecución</strong>
-            <small>Esperando aprobación</small>
-          </div>
+          {[
+            { label: 'Solicitud', description: 'Versión definida', icon: Check },
+            { label: 'Aprobación', description: '1 de 2 revisiones', icon: CircleDot },
+            { label: 'Ejecución', description: 'Esperando aprobación', icon: Workflow },
+          ].map(({ label, description, icon: Icon }) => (
+            <div className="sequence-step" key={label}>
+              <span className="path-point">
+                <span className="sequence-icon">
+                  <Icon size={18} />
+                </span>
+                <i className="sequence-dot" />
+              </span>
+              <div className="sequence-copy">
+                <strong>{label}</strong>
+                <small>{description}</small>
+              </div>
+            </div>
+          ))}
         </div>
         <div className="preview-foot">
           <ShieldCheck size={16} />
@@ -85,107 +116,117 @@ function ReleasePreview() {
 }
 
 export function Landing() {
+  const ref = useRef<HTMLElement>(null);
+  useLandingMotion(ref);
   return (
-    <main id="main">
-      <section className="hero" data-enter>
+    <main id="main" className="landing" ref={ref}>
+      <section className="hero" data-reveal-section>
         <div className="wrap hero-inner">
-          <p className="hero-eyebrow">
-            <span className="eyebrow-line" />
-            GOBERNANZA DE VERSIONES PARA EQUIPOS
-          </p>
-          <HeroEffects />
-          <p className="hero-description">
-            Versiones, aprobaciones y GitHub Actions.
-            <br />
-            Un lugar para decidir qué llega a producción.
-          </p>
-          <div className="button-row">
-            <Button asChild>
-              <Link to="/register">Comenzar gratis</Link>
-            </Button>
-            <Button asChild variant="secondary">
-              <a href="#features">Explorar funciones</a>
-            </Button>
-          </div>
-          <p className="hero-note">Prototipo visual · 5 roles · 3 planes simulados</p>
-          <div className="hero-bottom">
-            <span>DEL COMMIT A LA DECISIÓN.</span>
-            <a href="#features">
-              Conoce el producto <span aria-hidden="true">↓</span>
-            </a>
-          </div>
-        </div>
-      </section>
-      <section id="features" className="landing-section">
-        <div className="wrap">
-          <div className="section-head">
-            <div>
-              <p className="eyebrow">Visibilidad sobre cada cambio</p>
-              <h2>
-                Tu próxima versión.
-                <br />
-                <span className="muted">Con el contexto completo.</span>
-              </h2>
-            </div>
-            <p>
-              Explora la experiencia prevista. Las funciones empresariales se conectarán en fases
-              posteriores.
+          <div className="hero-copy">
+            <p className="hero-eyebrow" data-reveal="heading">
+              GOBERNANZA DE VERSIONES PARA EQUIPOS
             </p>
-          </div>
-          <ReleasePreview />
-          <div className="feature-grid">
-            {features.map(({ icon: Icon, name, text }) => (
-              <article key={name}>
-                <Icon size={23} aria-hidden="true" />
-                <h3>{name}</h3>
-                <p>{text}</p>
-              </article>
-            ))}
+            <HeroEffects />
+            <p className="hero-description" data-reveal="content">
+              Versiones, aprobaciones y GitHub Actions.
+              <br />
+              Un lugar para decidir qué llega a producción.
+            </p>
+            <div className="button-row" data-reveal="content">
+              <Button asChild>
+                <Link to="/register">Comenzar gratis</Link>
+              </Button>
+            </div>
           </div>
         </div>
       </section>
-      <section id="process" className="landing-section process-section">
+
+      <section
+        id="features"
+        className="scroll-scene release-scene"
+        data-scroll-scene
+        data-reveal-section
+      >
+        <div className="scene-stage">
+          <div className="wrap">
+            <div className="section-head" data-reveal="heading">
+              <div>
+                <p className="eyebrow">Visibilidad sobre cada cambio</p>
+                <h2>
+                  Tu próxima versión.
+                  <br />
+                  Con el contexto completo.
+                </h2>
+              </div>
+              <p>
+                Explora la experiencia prevista. Las funciones empresariales se conectarán en fases
+                posteriores.
+              </p>
+            </div>
+            <div data-reveal="content">
+              <ReleasePreview />
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="landing-section feature-carousel-section" data-reveal-section>
         <div className="wrap">
-          <p className="eyebrow">Un proceso, de principio a fin</p>
-          <h2>Cada despliegue tiene una historia.</h2>
-          <p className="section-intro">
-            La experiencia prevista une el cambio, la decisión y su resultado.
-          </p>
-          <ol className="process-flow">
-            {['Conectar', 'Solicitar', 'Aprobar', 'Ejecutar', 'Auditar'].map((label, i) => (
-              <li key={label}>
-                <span className="process-number">0{i + 1}</span>
-                <h3>{label}</h3>
-                <p>
-                  {
-                    [
-                      'Autoriza los repositorios de tu organización.',
-                      'Define versión, commit, ambiente y workflow.',
-                      'Revisa el cambio según las políticas del equipo.',
-                      'Sigue la ejecución y conserva su referencia.',
-                      'Consulta la evidencia de cada decisión.',
-                    ][i]
-                  }
-                </p>
-              </li>
-            ))}
-          </ol>
-          <div className="process-policy">
-            <GitCommitHorizontal size={22} />
-            <span>Un commit definido. Una decisión trazable.</span>
-            <code>c8e4a21 → v2.4.0 → Production</code>
+          <FeatureCarousel />
+        </div>
+      </section>
+
+      <section
+        id="process"
+        className="scroll-scene process-scene"
+        data-scroll-scene
+        data-timeline
+        data-reveal-section
+      >
+        <div className="scene-stage">
+          <div className="wrap">
+            <div className="process-heading" data-reveal="heading">
+              <p className="eyebrow">Un proceso, de principio a fin</p>
+              <h2>Cada despliegue tiene una historia.</h2>
+              <p className="section-intro">
+                La experiencia prevista une el cambio, la decisión y su resultado.
+              </p>
+            </div>
+            <div className="timeline-window" data-reveal="content">
+              <ol className="process-timeline">
+                {processSteps.map(({ label, text, icon: Icon }, index) => (
+                  <li className="sequence-step" key={label}>
+                    <span className="timeline-marker">
+                      <Icon size={22} />
+                    </span>
+                    <div>
+                      <span className="timeline-step-number">0{index + 1}</span>
+                      <h3>{label}</h3>
+                      <p>{text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="commit-reference" data-reveal="content">
+              <GitCommitHorizontal size={18} />
+              <code>c8e4a21</code>
+              <span>Atlas API / v2.4.0 / Production</span>
+            </div>
           </div>
         </div>
       </section>
-      <section id="github" className="landing-section integration-section">
-        <div className="wrap section-split">
-          <div>
+
+      <section id="github" className="landing-section integration-section" data-reveal-section>
+        <div className="wrap integration-stack">
+          <div data-reveal="heading">
             <p className="eyebrow">Tu código sigue en GitHub</p>
             <h2>
               GitHub Actions.
               <br />
-              <span className="muted">Con una decisión antes.</span>
+              Con una decisión antes.
             </h2>
+          </div>
+          <div className="integration-copy" data-reveal="content">
             <p>
               La futura GitHub App permitirá autorizar repositorios y workflows. ReleaseVantra
               reunirá solicitudes, aprobaciones y seguimiento.
@@ -199,6 +240,7 @@ export function Landing() {
           </div>
           <div
             className="integration-diagram"
+            data-reveal="content"
             role="img"
             aria-label="Integración prevista: GitHub App conecta repositorios autorizados con las solicitudes, aprobaciones y ejecuciones de ReleaseVantra."
           >
@@ -217,67 +259,70 @@ export function Landing() {
               <strong>ReleaseVantra</strong>
               <span>Solicitud · Aprobación · Ejecución</span>
             </div>
-            <div className="diagram-caption">GitHub App · Integración prevista</div>
+            <span className="diagram-caption">GitHub App · Integración prevista</span>
           </div>
         </div>
       </section>
-      <section id="security" className="landing-section">
-        <div className="wrap">
-          <div className="section-head">
-            <div>
-              <p className="eyebrow">Responsabilidades claras</p>
-              <h2>
-                La seguridad forma
-                <br />
-                parte del plan.
-              </h2>
+
+      <section
+        id="security"
+        className="scroll-scene security-scene"
+        data-scroll-scene
+        data-reveal-section
+      >
+        <div className="scene-stage">
+          <div className="wrap">
+            <div className="section-head" data-reveal="heading">
+              <div>
+                <p className="eyebrow">Responsabilidades claras</p>
+                <h2>
+                  La seguridad forma
+                  <br />
+                  parte del plan.
+                </h2>
+              </div>
+              <p>
+                Estos controles están previstos para fases posteriores. La navegación de esta
+                demostración no aplica autorización real.
+              </p>
             </div>
-            <p>
-              Estos controles están previstos para fases posteriores. La navegación de esta
-              demostración no aplica autorización real.
-            </p>
-          </div>
-          <div className="security-grid">
-            {[
-              {
-                icon: ShieldCheck,
-                title: 'Cinco roles definidos',
-                text: 'Administración, desarrollo, aprobación, operación y auditoría con recorridos propios.',
-              },
-              {
-                icon: LockKeyhole,
-                title: 'Contexto por organización',
-                text: 'Separación empresarial diseñada desde la estructura del producto.',
-              },
-              {
-                icon: FileClock,
-                title: 'Evidencia de las decisiones',
-                text: 'Identidad, versión y acciones reunidas para reconstruir cada despliegue.',
-              },
-            ].map(({ icon: Icon, title, text }) => (
-              <article key={title}>
-                <Icon size={32} />
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </article>
-            ))}
-          </div>
-          <div className="role-strip">
-            {['ADMIN', 'DEVELOPER', 'APPROVER', 'OPERATOR', 'AUDITOR'].map((role) => (
-              <span key={role}>{role}</span>
-            ))}
+            <div className="security-sequence" data-reveal="content">
+              {securitySteps.map(({ icon: Icon, title, text }, index) => (
+                <article className="sequence-step" key={title}>
+                  <div className="security-step-top">
+                    <span className="path-point">
+                      <span className="sequence-icon">
+                        <Icon size={26} />
+                      </span>
+                      <i className="sequence-dot" />
+                    </span>
+                    <span className="security-index">0{index + 1}</span>
+                  </div>
+                  <div className="sequence-copy">
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+            <div className="role-strip" data-reveal="content">
+              {['ADMIN', 'DEVELOPER', 'APPROVER', 'OPERATOR', 'AUDITOR'].map((role) => (
+                <span key={role}>{role}</span>
+              ))}
+            </div>
           </div>
         </div>
       </section>
-      <section id="pricing" className="landing-section">
+
+      <section id="pricing" className="landing-section" data-reveal-section>
         <div className="wrap">
-          <div className="section-head">
+          <div className="section-head" data-reveal="heading">
             <div>
               <p className="eyebrow">Un plan para cada equipo</p>
               <h2>
                 Empieza con Team.
                 <br />
-                <span className="muted">Explora lo que sigue.</span>
+                Explora lo que sigue.
               </h2>
             </div>
             <p>
@@ -285,28 +330,31 @@ export function Landing() {
               pagos.
             </p>
           </div>
-          <Pricing />
+          <div data-reveal="content">
+            <Pricing />
+          </div>
         </div>
       </section>
-      <section className="landing-section closing-section">
+      <section className="landing-section closing-section" data-reveal-section>
         <div className="wrap">
-          <p className="eyebrow">El siguiente paso de tu equipo</p>
-          <h2>
-            El control de tus versiones
-            <br />
-            empieza aquí.
-          </h2>
-          <p>Recorre el registro de una organización o entra a conocer la demostración.</p>
-          <div className="button-row">
-            <Button asChild>
-              <Link to="/register">Comenzar gratis</Link>
-            </Button>
-            <Button asChild variant="secondary">
-              <Link to="/app">Explorar demostración</Link>
-            </Button>
+          <div data-reveal="heading">
+            <p className="eyebrow">El siguiente paso de tu equipo</p>
+            <h2>
+              El control de tus versiones
+              <br />
+              empieza aquí.
+            </h2>
           </div>
-          <div className="closing-word" aria-hidden="true">
-            ReleaseVantra.
+          <div data-reveal="content">
+            <p>Recorre el registro de una organización o entra a conocer la demostración.</p>
+            <div className="button-row">
+              <Button asChild>
+                <Link to="/register">Comenzar gratis</Link>
+              </Button>
+              <Button asChild variant="secondary">
+                <Link to="/app">Explorar demostración</Link>
+              </Button>
+            </div>
           </div>
         </div>
       </section>

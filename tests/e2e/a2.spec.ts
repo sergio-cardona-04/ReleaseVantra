@@ -8,16 +8,29 @@ test('landing con identidad, efectos reales y navegación sin errores', async ({
   });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ReleaseVantra');
-  await expect(page.locator('.tech-text')).toHaveAttribute('data-rendered', 'true');
   await expect(page.locator('.gradient-ascii-canvas')).toBeVisible();
-  await expect(page.locator('.text-type')).toBeVisible();
-  await page.getByRole('button', { name: 'Pausar animaciones' }).click();
-  await expect(page.locator('.gradient-ascii-canvas')).toHaveCount(0);
+  await expect(page.locator('.hero-effects')).toHaveAttribute('data-settled', 'true', {
+    timeout: 8000,
+  });
+  await expect(page.locator('.hero-subtitle .text-type__sr')).toHaveText('Controla cada versión.');
+  await expect(page.locator('.hero-subtitle .text-type__content')).toContainText(
+    'Controla cada versión.',
+  );
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.getByRole('button', { name: 'Reanudar animaciones' }).click();
-  await expect(page.locator('.gradient-ascii-canvas')).toBeVisible();
-  await page.getByRole('link', { name: 'Explorar funciones', exact: true }).click();
-  await expect(page).toHaveURL(/#features/);
+  await expect(page.locator('.hero .button-row a')).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: /Pausar animaciones|Reanudar animaciones/ }),
+  ).toHaveCount(0);
+  await expect(page.locator('.hero-note, .hero-bottom, .closing-word')).toHaveCount(0);
+  const heading = page.getByRole('heading', { level: 1 });
+  expect(
+    await heading.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)),
+  ).toBeLessThanOrEqual(72);
+  await page
+    .getByRole('navigation', { name: 'Navegación pública', exact: true })
+    .getByRole('link', { name: 'GitHub', exact: true })
+    .click();
+  await expect(page).toHaveURL(/#github/);
   expect(errors).toEqual([]);
 });
 

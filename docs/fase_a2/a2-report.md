@@ -1,8 +1,68 @@
 # Informe de implementación y validación — A2
 
-Fecha: 24 de noviembre de 2026. Rama: `feat/002-fase-a2`.
+Entrega inicial: 24 de noviembre de 2026, `feat/002-fase-a2`. Última corrección: 29 de noviembre de 2026, `fix/003-arreglos-landing`.
 
-Control visual adicional: **`GATE: OPEN 35 (rounds used up)`**, sin excepciones ni hallazgos ocultados. Las verificaciones del proyecto y las 17 pruebas E2E aprobaron. El control de plantilla no quedó en PASS.
+Control visual adicional de la entrega inicial: **`GATE: OPEN 35 (rounds used up)`**, sin excepciones ni hallazgos ocultados. Las verificaciones iniciales del proyecto y las 17 pruebas E2E aprobaron. El control de plantilla no quedó en PASS. Este resultado y las capturas de `evidence/` son históricos; las correcciones posteriores se detallan a continuación.
+
+## Primera corrección de navbar — registro histórico
+
+Alcance de la primera revisión: exclusivamente la navegación pública, sus estados de interacción y el menú hamburguesa, dentro de A2. La navbar se volvió transparente para mostrar el fondo. Los enlaces tienen hover y foco con escala leve, subrayado desde el centro y brillo discreto. El menú móvil conserva el tema oscuro y separa enlaces de producto y cuenta mediante jerarquía, filas y descripciones breves.
+
+Se añadieron transiciones de apertura y cierre sin desmontar el panel, además del cambio animado hamburguesa/cruz. El menú cerrado permanece inaccesible mediante `inert` y `aria-hidden`. Escape, clic en enlace y retorno del foco siguen funcionando. Cambiar a escritorio cierra el menú y libera el bloqueo del scroll. Las preferencias de movimiento reducido eliminan las transiciones y transformaciones de texto/panel.
+
+Los cambios de código se limitan a `public-layout.tsx` y las reglas de navegación de `styles.css`. Las pruebas adicionales se incorporaron al archivo existente `tests/e2e/a2-states.spec.ts`: transparencia, escala/subrayado, apertura/salida, alternancia rápida, cambio de viewport, navegación por anclas, tamaños pequeños y movimiento reducido. Las capturas de comprobación se guardan en `.local/navbar-hover.png` y `.local/navbar-mobile-open.png`, ignoradas por Git. No se reemplazan las evidencias históricas ni se vuelve a certificar con el chequeo global de plantilla una corrección limitada a la navbar.
+
+Para esta comprobación se reutilizan los servidores locales que el usuario ya tenía activos mediante una configuración temporal en `.local/navbar-playwright.config.ts`, sin cambiar `playwright.config.ts` ni detener los procesos ajenos. No se realizan commits ni pushes y no se crean carpetas de documentación.
+
+Validación de esta corrección: `npm run check` aprobado (formato, lint, tipos, 10 pruebas de API y compilación); `npx playwright test --config .local/navbar-playwright.config.ts` aprobado con **20 pruebas E2E**. Las capturas de hover de escritorio y menú abierto de 390 × 844 px se inspeccionaron visualmente. Las pruebas adicionales verifican también anchos de 320 y 820 px con viewport de poca altura, movimiento reducido, cierre con Escape y navegación a las anclas existentes. `git diff --check` no detectó errores de whitespace.
+
+## Segunda corrección de landing — registro histórico del 29 de noviembre de 2026
+
+Se continúa en A2, en `fix/003-arreglos-landing`. La navbar queda fija: salida y regreso breve al comenzar a bajar, visible al subir, transparente con menú cerrado y negra con menú abierto. Se conservan las transiciones, el foco y los estados accesibles de la primera corrección.
+
+Se aplicó una jerarquía más contenida tomando como referencia [GitHub Actions](https://github.com/features/actions?locale=es-419). El hero está centrado y tiene un único CTA; se retiraron la línea azul, «Explorar funciones», el aviso de prototipo del hero, el control de pausa y su banda inferior. La introducción de los efectos termina a los 4,6 segundos y el fondo queda quieto. Se eliminó la marca gigante de cierre. Los títulos de las secciones y los nombres de planes conservan un color uniforme.
+
+Solicitud y seguridad tienen escenas fijas de tres pasos, con puntos iniciales, revelación de texto/icono y brillo del paso activo. El proceso usa una línea del tiempo vertical con cinco hitos y una referencia de commit compacta. El carrusel de funciones es manual, con controles y hover. El diagrama GitHub aparece debajo del texto. Team comienza seleccionado y el destacado cambia con hover, clic, foco o rueda dentro de otra tarjeta.
+
+Los títulos entran antes que sus componentes. Las secuencias dependen del scroll nativo y se revierten al subir; no se intercepta la rueda ni se cambia el desplazamiento de la página. En movimiento reducido, poca altura o cuando una composición no cabe, se presenta completa en flujo normal. Al ampliar el viewport recupera su animación si dispone de espacio.
+
+Los detalles técnicos están en [implementación](implementation.md#composición-y-movimiento-de-la-landing--29-de-noviembre-de-2026). La cobertura se amplió en `tests/e2e/landing-motion.spec.ts`, conservando los flujos A2 y la salud A1. Se revisan escenas hacia delante y atrás a 1440 × 900 y 390 × 844 px, cinco hitos, navbar fija, carrusel, planes, entrada escalonada, diagrama debajo del texto, movimiento reducido y recuperación después de redimensionar desde 320 px.
+
+Las capturas actuales se guardan en `.local/landing-*.png`, ignoradas por Git. Las evidencias y mediciones iniciales siguientes siguen siendo históricas; no se sustituyen ni se presentan como una recertificación del checker de plantilla. No hay nuevas dependencias, cambios de backend o CI, commits, pushes, despliegues ni carpetas de documentación nuevas.
+
+Validación de esta iteración: **28 pruebas Chromium aprobadas**, ejecutadas con `npx playwright test --config .local/navbar-playwright.config.ts --workers 3`, reutilizando los servidores del usuario. `npm run check` verifica formato, lint, tipos, las 10 pruebas de API y compilación. Se inspeccionaron capturas actuales del hero en escritorio/móvil, solicitud, seguridad, línea del tiempo, GitHub, carrusel y planes. Se comprobó además el espacio disponible a 320, 768, 820, 1024 y 1440 px; las escenas que no caben usan la alternativa completa. `git diff --check` no informa errores de whitespace.
+
+## Tercera corrección de landing — inicio, hero y fluidez
+
+Se mantiene `fix/003-arreglos-landing`, dentro de A2. La navegación controla ahora la posición inicial antes de pintar y desactiva la restauración automática del navegador. Se cancelan frames de anclas pendientes al cambiar de ruta y se evita el anclaje automático de scroll por cambios de medidas de la landing. Las rutas sin ancla vuelven al inicio; los enlaces explícitos a GitHub o seguridad siguen dirigiéndose a sus secciones.
+
+Se corrigió la sustitución de TechText por el título HTML a los 4,6 segundos, que cambiaba las medidas visibles. El canvas permanece montado, hereda el mismo tamaño responsive del h1 y termina su propia entrada sin cambiar de representación. Solo el fondo se congela a los 4,6 segundos; el subtítulo escribe una frase y oculta el cursor. El banner agrupa sus textos con márgenes menores y sitúa el bloque debajo del centro vertical, conservando el CTA dentro del primer viewport.
+
+El carrusel avanza automáticamente a 35 px/s y repite sus tarjetas sin salto visual. Los duplicados son decorativos e inertes. Se puede pausar con el cursor, el foco o el botón dedicado; no se ejecuta fuera de pantalla, con pestaña oculta ni con movimiento reducido. Las flechas manuales se conservan y detienen el autoplay al usarlas.
+
+La línea del tiempo reduce su tramo fijo al recorrido efectivo de la lista y la mueve a razón de un píxel por píxel de scroll, con énfasis continuo entre hitos. Un gesto fuerte cruza el tramo sin capturar ni frenar la rueda. La aparición de todas las secciones se calcula usando la posición real de sus títulos y componentes, inicializada antes de pintar; se ocultan progresivamente cuando se retrocede. No se añadieron librerías de scroll ni nuevas dependencias.
+
+Se añadió `tests/e2e/landing-regressions.spec.ts` para entrada/recarga con fuentes tardías, conservación de anclas, canvas estable, banner dentro del viewport, autoplay y pausa, movimiento reducido y aparición/desaparición de las siete secciones. Se amplió la comprobación de la línea del tiempo para verificar desplazamiento 1:1 y salida con un gesto fuerte. Las capturas auxiliares siguen en `.local/`, sin crear carpetas de documentación ni reemplazar las evidencias históricas. No se hacen commits ni pushes.
+
+Validación final de esta corrección: **33 pruebas Chromium aprobadas**, reutilizando los servidores locales con `npx playwright test --config .local/navbar-playwright.config.ts --workers 3`. `npm run check` aprobado: formato, lint, tipos, 10 pruebas de API y build. El banner se comprobó a 320 × 568, 390 × 844, 768 × 1024, 1024 × 768 y 1440 × 900 px. Las capturas de hero, carrusel y línea del tiempo se inspeccionaron en navegador; `git diff --check` no informa errores de whitespace. Las mediciones de rendimiento iniciales no se presentan como mediciones nuevas de esta corrección.
+
+## Corrección de recarga — fragmentos conservados en la dirección
+
+La corrección anterior cubría cargas sin fragmento, pero dejaba activas las anclas iniciales. Se reprodujo la entrada a `/#features`, que dirige al apartado «Tu próxima versión»; recargar una dirección con ese fragmento permite volver al mismo apartado aunque el usuario haya desplazado la página a otro lugar.
+
+`main.tsx` elimina el fragmento inicial de `/` antes de crear `BrowserRouter`. La dirección conserva sus parámetros y el estado de historial; no se añade una entrada ni se ejecutan temporizadores para forzar continuamente el scroll. Una carga completa, incluida la de un marcador con ancla, empieza en el banner. Pulsar GitHub o Seguridad dentro de la página sigue llevando a su sección; recargar después vuelve al inicio.
+
+Se añadió `landing-reload.spec.ts`: dos tamaños (1440 × 900 y 390 × 844), cuatro direcciones iniciales (sin fragmento, `#features`, `#github`, `#security`), y recargas desde versiones, proceso y planes. La prueba espera la inicialización de la landing, las fuentes y dos frames antes de comprobar el scroll, evitando aprobar antes de un salto tardío. También se comprueba el clic real en las anclas con movimiento normal y la posición después de terminar la introducción. Las pruebas de primera carga salen a `about:blank` para distinguir una navegación de documento completo de un cambio de fragmento dentro del mismo documento.
+
+La regresión nueva falló antes del arreglo al conservar `#features` en la dirección. Se mantiene la rama `fix/003-arreglos-landing`, sin commits, pushes, dependencias ni carpetas de documentación nuevas.
+
+Validación: **36 pruebas Chromium aprobadas** con `npx playwright test --config .local/navbar-playwright.config.ts --workers 3`; `npm run check` aprobado (formato, lint, tipos, 10 pruebas de API y compilación). Se reutilizaron los servidores locales del usuario. `git diff --check` no detectó errores de whitespace.
+
+## Preparación de la integración en main
+
+El usuario autorizó el commit y push de `fix/003-arreglos-landing` y su integración en `main`, tanto en GitHub como localmente. Las menciones anteriores a «sin commit ni push» describen las etapas de revisión antes de esa autorización. `main` todavía estaba en la base A1, por lo que la integración incluye el prototipo A2 y las correcciones de landing de esta rama.
+
+El último ajuste retrasa ligeramente la aparición de títulos y componentes, mantiene la inversión al subir y asegura la aparición completa del cierre al terminar el documento. Los valores actuales se describen en [implementación](implementation.md#composición-y-movimiento-de-la-landing--29-de-noviembre-de-2026). Se conservan las evidencias históricas y el alcance de prototipo, sin avanzar a A3.
 
 ## 1. Resultado
 
@@ -18,10 +78,12 @@ La [documentación de implementación](implementation.md#estructura) contiene el
 apps/web/src/
 ├── app.tsx
 ├── styles.css
+├── landing.css
 ├── layouts/{public-layout,app-layout}.tsx
 ├── components/
 │   ├── ui/{button,dialog,primitives,tabs}.tsx
 │   ├── react-bits/                 # Componentes suministrados, TSX y CSS
+│   ├── feature-carousel.tsx
 │   └── workspace/                 # Encabezado y tabla de ejecuciones
 ├── pages/
 │   ├── landing.tsx
@@ -30,8 +92,8 @@ apps/web/src/
 │   ├── workspace.tsx
 │   └── workspace/                 # Nueve módulos de presentación
 ├── mocks/{data,demo-context,features}.ts
-└── hooks/{use-motion,use-focus-trap}.ts
-tests/e2e/{intro,a2,a2-states}.spec.ts
+└── hooks/{use-motion,use-focus-trap,use-landing-motion,use-public-header}.ts
+tests/e2e/{intro,a2,a2-states,landing-motion,landing-regressions,landing-reload}.spec.ts
 docs/fase_a2/{implementation,a2-report}.md
 docs/third-party-notices.md
 ```
@@ -48,7 +110,7 @@ Button, `cn` y la composición accesible siguen la base shadcn/ui; Radix gestion
 
 Las implementaciones originales suministradas se adaptaron a TypeScript estricto, conservando sus algoritmos y estilos. GradientASCII usa WebGL2 nativo; TechText, Canvas 2D; TextType, GSAP. Se añadieron tipos de props, estado, glifos, programas y uniforms, sin desactivar verificaciones.
 
-Se mantuvo `ReleaseVantra` como título HTML accesible y respaldo del canvas. El fondo tiene ASCII estático, los efectos se cargan con `React.lazy`, existe pausa explícita y se evita la animación bajo movimiento reducido. El fondo se limita a DPR 1 y 30 fps en el hero. No se añadieron efectos a tablas o formularios.
+Se mantiene `ReleaseVantra` como título HTML accesible y respaldo del canvas. El fondo tiene ASCII estático y los efectos se cargan con `React.lazy`. La pausa explícita inicial se sustituyó por una introducción finita en la segunda corrección; con movimiento reducido se usa la alternativa estática. El fondo se limita a DPR 1 y 30 fps en el hero y se congela después de la introducción. No se añadieron efectos a tablas o formularios.
 
 | Dependencia incorporada          | Versión |
 | -------------------------------- | ------- |
@@ -79,7 +141,7 @@ El hero ocupa al menos `100svh`. Las columnas, paneles y formularios se adaptan 
 
 Se verificó ausencia de desbordamiento de página a 320, 390, 768, 820 y 1440 px. Las comprobaciones automatizadas no equivalen a una certificación WCAG ni a pruebas físicas con todos los dispositivos y lectores de pantalla.
 
-## 7. Pruebas ejecutadas
+## 7. Pruebas de la entrega inicial — registro histórico
 
 Entorno local: Windows, Node 26.10.0 y npm 11.19.1. No se ejecutó una matriz local Node 24 ni se publicó esta rama para lanzar CI remoto.
 
@@ -99,7 +161,7 @@ Cobertura E2E: identidad y tres efectos sin errores JavaScript/consola; pausa; r
 
 Las primeras pasadas detectaron y permitieron corregir una codificación incorrecta en la navegación, además de ajustar tipos y sincronización de los componentes externos. La suite final se ejecutó después de esas correcciones.
 
-## 8. Evidencia visual y revisión adicional
+## 8. Evidencia visual y revisión inicial — registro histórico
 
 La medición de rendimiento sobre el build compilado terminó en **0 FAIL y 2 WARN**, una advertencia de JavaScript por cada ancho. Se conservaron [los resultados completos](performance.json). Transferencia: 244,1 KiB a 1440 px y 243,5 KiB a 390 px; JavaScript analizado: 533,8 KiB, por encima del umbral recomendado de 450 KiB del checker. No se ocultó esta advertencia. Se cargaron dos archivos de fuentes (51,9 KiB), un contexto WebGL al inicio y ninguno al llegar al final. CLS mediano: 0,000 en ambos anchos. FCP/LCP mediano: 340 ms y 300 ms respectivamente, en tres cargas con WebGL deshabilitado para medir la CPU. Son mediciones locales de laboratorio, no métricas de usuarios reales ni garantía de rendimiento en otros equipos.
 

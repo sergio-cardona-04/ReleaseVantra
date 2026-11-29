@@ -1,19 +1,36 @@
 import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { Check, Sparkles } from 'lucide-react';
 import { plans } from '@/mocks/data';
 import { Button } from '@/components/ui/button';
 
 export function Pricing() {
+  const [selected, setSelected] = useState('Team');
   return (
     <>
       <div className="pricing-grid">
         {plans.map((plan) => (
           <article
-            className={`price-card ${plan.name === 'Business' ? 'price-featured' : ''}`}
+            className={`price-card ${plan.name === selected ? 'price-featured' : ''}`}
+            data-selected={plan.name === selected}
+            onPointerEnter={() => setSelected(plan.name)}
+            onFocusCapture={() => setSelected(plan.name)}
+            onClick={() => setSelected(plan.name)}
+            onWheel={() => setSelected(plan.name)}
             key={plan.name}
           >
             <div className="price-heading">
-              <h3>{plan.name}</h3>
+              <h3>
+                <button
+                  className="plan-selector"
+                  type="button"
+                  aria-pressed={selected === plan.name}
+                  onClick={() => setSelected(plan.name)}
+                >
+                  {plan.name}
+                  <span aria-hidden="true">{selected === plan.name ? '✓' : '+'}</span>
+                </button>
+              </h3>
               {plan.name === 'Business' && (
                 <span className="small-label">Para equipos en crecimiento</span>
               )}
@@ -23,7 +40,7 @@ export function Pricing() {
               <span>/mes</span>
             </p>
             <p className="muted">Precio simulado · Sin cobros</p>
-            <Button asChild variant={plan.name === 'Business' ? 'default' : 'secondary'}>
+            <Button asChild variant={plan.name === selected ? 'default' : 'secondary'}>
               <Link to={`/register?plan=${plan.name}`}>Elegir {plan.name}</Link>
             </Button>
             <ul>

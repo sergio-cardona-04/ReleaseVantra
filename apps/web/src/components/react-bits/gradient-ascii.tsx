@@ -823,7 +823,11 @@ const GradientASCII = ({
       }
       updateInput(dt);
       draw();
-      const busy = !reduce || introClock < 1 || clicks.length > 0 || trail.length > 0;
+      const busy =
+        (!reduce && (s.speed > 0 || s.flicker > 0 || s.grain > 0)) ||
+        introClock < 1 ||
+        clicks.length > 0 ||
+        trail.length > 0;
       if (busy) raf = requestAnimationFrame(frame);
       else last = 0;
     };

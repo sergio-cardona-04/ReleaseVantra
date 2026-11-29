@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { PublicLayout } from '@/layouts/public-layout';
 import { AppLayout } from '@/layouts/app-layout';
@@ -15,7 +15,7 @@ const WorkspacePage = lazy(() =>
 function RouteEffects() {
   const { pathname, hash } = useLocation();
   const previous = useRef(pathname);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const page = navigation.find((n) => n.path === pathname);
     const titles: Record<string, string> = {
       '/': 'Gobernanza de versiones',
@@ -28,9 +28,11 @@ function RouteEffects() {
       '/docs': 'Documentación',
     };
     document.title = `ReleaseVantra | ${page?.title ?? titles[pathname] ?? 'Prototipo A2'}`;
-    if (hash) requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView());
+    let frame = 0;
+    if (hash)
+      frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView());
     else {
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       if (previous.current !== pathname) {
         const main = document.getElementById('main');
         if (main) {
@@ -40,6 +42,15 @@ function RouteEffects() {
       }
     }
     previous.current = pathname;
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && pathname === '/' && !hash)
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pageshow', onPageShow);
+    };
   }, [pathname, hash]);
   return null;
 }
