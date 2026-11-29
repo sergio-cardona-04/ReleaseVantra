@@ -2,6 +2,20 @@
 
 ## Sin publicar
 
+- Entradas A2 ligeramente más tardías y perceptibles en todas las secciones, conservando título antes de componentes, reversibilidad y movimiento reducido.
+- Recarga A2: eliminar las anclas previas de la landing antes de inicializar el router, para que la primera carga y la recarga empiecen en el banner incluso con `#features` guardado. Se conservan parámetros, historial y enlaces internos del menú.
+- Tercera corrección A2: inicio estable sin restauración tardía de scroll, marca animada sin sustitución de canvas ni cambio de tamaño, banner compacto situado más abajo, carrusel automático con pausa accesible, línea del tiempo ligada 1:1 al scroll con recorrido corto y aparición/desaparición progresiva de todos los bloques.
+- Ajuste A2 en `fix/003-arreglos-landing`: navbar pública transparente; hover con escala leve, subrayado desde el centro y brillo tenue; menú móvil oscuro rediseñado con transiciones de entrada/salida e icono animado. Cierre accesible, movimiento reducido y cambio a escritorio verificados.
+- Segunda corrección A2: navbar fija y negra solo con menú abierto; hero centrado y más pequeño; títulos uniformes, escenas de solicitud, proceso y seguridad ligadas al scroll reversible; carrusel manual de funciones, diagrama GitHub debajo del texto y Team destacado inicialmente con selección interactiva de planes. Retirados los adornos y controles solicitados; introducción del hero finita y alternativa estática para movimiento reducido o poca altura.
+- Fase A2: identidad oscura, tokens semánticos y tipografías Geist locales.
+- Landing con GradientASCII, TechText y TextType adaptados de las fuentes suministradas, introducción finita y alternativas accesibles.
+- Rutas públicas, registro conceptual, invitaciones y formularios sin persistencia ni autenticación.
+- Layout empresarial y módulos navegables con mocks tipados de Astera Digital y FaroWare Systems.
+- Selectores de organización, cinco roles y tres planes; estados de GitHub, ejecuciones y riesgo Enterprise ilustrativos.
+- Componentes compartidos con base shadcn/ui, Radix y Lucide; navegación móvil y diálogos accesibles.
+- Cobertura E2E de A2 y conservación de pruebas de salud A1 en configuración.
+- Documentación A2, evidencias visuales y avisos de terceros; sin cambios de backend ni infraestructura.
+
 - Documentación específica de A1 organizada en `docs/fase_a1/`, con referencias actualizadas.
 - Convención permanente de carpetas por fase; documentos generales directamente en `docs/`.
 
