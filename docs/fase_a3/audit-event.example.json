@@ -1,0 +1,20 @@
+{
+  "PK": "ORG#550e8400-e29b-41d4-a716-446655440001",
+  "SK": "EVENT#2026-11-29T18:30:00.000Z#550e8400-e29b-41d4-a716-446655440002",
+  "eventId": "550e8400-e29b-41d4-a716-446655440002",
+  "organizationId": "550e8400-e29b-41d4-a716-446655440001",
+  "eventType": "DEPLOYMENT_REQUEST_APPROVED",
+  "resourceType": "DEPLOYMENT_REQUEST",
+  "resourceId": "550e8400-e29b-41d4-a716-446655440003",
+  "actorUserId": "550e8400-e29b-41d4-a716-446655440004",
+  "actorMembershipId": "550e8400-e29b-41d4-a716-446655440005",
+  "actorRole": "APPROVER",
+  "action": "APPROVE",
+  "result": "SUCCESS",
+  "requestId": "550e8400-e29b-41d4-a716-446655440006",
+  "timestamp": "2026-11-29T18:30:00.000Z",
+  "metadata": { "requiredApprovals": 2, "obtainedApprovals": 2 },
+  "schemaVersion": 1,
+  "GSI1PK": "ORG#550e8400-e29b-41d4-a716-446655440001#RESOURCE#DEPLOYMENT_REQUEST#550e8400-e29b-41d4-a716-446655440003",
+  "GSI1SK": "EVENT#2026-11-29T18:30:00.000Z#550e8400-e29b-41d4-a716-446655440002"
+}

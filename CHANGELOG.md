@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- Fase A3 en `feat/004-fase-a3`: PostgreSQL 17.12 en proyecto Compose `releasevantra`, Prisma 7.10.1, 26 tablas/65 FK, tres migraciones, restricciones históricas y multiempresa, FORCE RLS en 23 tablas y cuentas SQL separadas. Seed idempotente con tres planes, dos organizaciones, 12 usuarios/membresías, cuatro proyectos y diez ambientes/políticas. Pruebas PostgreSQL en bases temporales, diseño DynamoDB validado sin AWS, guías A3, respaldo/restauración y CI ampliado; sin conexión de mocks, autenticación ni cambios visuales.
 - Entradas A2 ligeramente más tardías y perceptibles en todas las secciones, conservando título antes de componentes, reversibilidad y movimiento reducido.
 - Recarga A2: eliminar las anclas previas de la landing antes de inicializar el router, para que la primera carga y la recarga empiecen en el banner incluso con `#features` guardado. Se conservan parámetros, historial y enlaces internos del menú.
 - Tercera corrección A2: inicio estable sin restauración tardía de scroll, marca animada sin sustitución de canvas ni cambio de tamaño, banner compacto situado más abajo, carrusel automático con pausa accesible, línea del tiempo ligada 1:1 al scroll con recorrido corto y aparición/desaparición progresiva de todos los bloques.

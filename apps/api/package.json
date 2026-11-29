@@ -5,19 +5,32 @@
   "type": "module",
   "scripts": {
     "dev": "node --env-file-if-exists=.env --import tsx --watch src/server.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "npm run db:generate && tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/server.js",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "typecheck": "npm run db:generate && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "db:generate": "prisma generate",
+    "db:prepare": "node --import tsx scripts/bootstrap-database.ts",
+    "db:migrate": "node --import tsx scripts/migrate-database.ts deploy",
+    "db:migrate:dev": "node --import tsx scripts/migrate-database.ts dev",
+    "db:migration:status": "node --import tsx scripts/migrate-database.ts status",
+    "db:seed": "node --import tsx prisma/seed.ts",
+    "db:test": "node --import tsx scripts/test-persistence.ts"
   },
   "dependencies": {
+    "@node-rs/argon2": "2.2.2",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "@releasevantra/shared": "0.1.0",
     "express": "5.3.0",
+    "pg": "8.23.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/express": "5.0.6",
+    "@types/pg": "8.23.1",
     "@types/supertest": "7.2.1",
+    "prisma": "7.10.1",
     "supertest": "7.3.2",
     "tsx": "4.23.15",
     "vitest": "5.1.1"

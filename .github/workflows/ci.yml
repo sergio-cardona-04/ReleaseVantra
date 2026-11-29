@@ -17,7 +17,7 @@ jobs:
   verify:
     name: Verificar Node ${{ matrix.node }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       matrix:
         node: [24, 26]
@@ -32,5 +32,18 @@ jobs:
       - run: npm install --global npm@11.19.1
       - run: npm ci
       - run: npm run check
+      - name: Preparar PostgreSQL y roles locales
+        run: |
+          npm run db:init
+          npm run db:up
+          npm run db:prepare
+      - name: Migrar y validar persistencia aislada
+        run: |
+          npm run db:migrate
+          npm run db:seed
+          npm run db:test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Detener proyecto conservando volumen
+        if: always()
+        run: docker compose -p releasevantra down

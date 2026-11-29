@@ -14,6 +14,7 @@ export default tseslint.config(
       'playwright-report/**',
       'test-results/**',
       '.local/**',
+      'apps/api/src/generated/prisma/**',
     ],
   },
   js.configs.recommended,
