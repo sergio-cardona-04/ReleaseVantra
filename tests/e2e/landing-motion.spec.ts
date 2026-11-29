@@ -89,6 +89,7 @@ test('la línea del tiempo recorre cinco hitos dentro de una escena fija y se in
     if (index === 2) await page.screenshot({ path: '.local/landing-timeline.png' });
   }
   await sceneProgress(page, '#process', 0.3);
+  await expect(scene).toHaveAttribute('data-scene-step', '1');
   const before = await scene
     .locator('.process-timeline')
     .evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).f);

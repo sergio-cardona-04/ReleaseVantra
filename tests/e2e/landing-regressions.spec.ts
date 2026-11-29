@@ -4,7 +4,7 @@ test('la entrada y recarga sin ancla permanecen en el inicio incluso con fuentes
   page,
 }) => {
   await page.route('**/*.woff2', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => setTimeout(resolve, 1200));
     await route.continue();
   });
   await page.goto('/');

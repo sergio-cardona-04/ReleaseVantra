@@ -64,6 +64,10 @@ El usuario autorizó el commit y push de `fix/003-arreglos-landing` y su integra
 
 El último ajuste retrasa ligeramente la aparición de títulos y componentes, mantiene la inversión al subir y asegura la aparición completa del cierre al terminar el documento. Los valores actuales se describen en [implementación](implementation.md#composición-y-movimiento-de-la-landing--29-de-noviembre-de-2026). Se conservan las evidencias históricas y el alcance de prototipo, sin avanzar a A3.
 
+La rama se publicó con `dac74a8` y se abrió el [PR #1](https://github.com/sergio-cardona-04/ReleaseVantra/pull/1). La primera ejecución de GitHub Actions aprobó `npm run check` en Node 24 y 26, pero detectó un desajuste de destino de ancla con fuentes tardías en las pruebas de navegador de Node 26; la matriz canceló Node 24. También apareció una lectura anterior al frame de actualización en la prueba de desplazamiento de la línea del tiempo.
+
+Antes del merge se corrigió la navegación para esperar las fuentes y la estabilización del layout, conservando la cancelación al cambiar de ruta. La prueba ahora retrasa las fuentes 1200 ms. La comprobación de la línea del tiempo espera el paso activo antes de medir el movimiento de 40 px, manteniendo la precisión original. El merge queda condicionado a una nueva ejecución remota aprobada; el historial y los resultados finales quedan vinculados al PR.
+
 ## 1. Resultado
 
 La base A1 se convirtió en un prototipo de ReleaseVantra con landing pública, identidad oscura, registro e invitaciones conceptuales y navegación empresarial. Los módulos representativos tienen estados y acciones explorables, sin crear cuentas, membresías, aprobaciones ni ejecuciones reales.

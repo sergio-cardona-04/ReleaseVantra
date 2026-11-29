@@ -29,9 +29,21 @@ function RouteEffects() {
     };
     document.title = `ReleaseVantra | ${page?.title ?? titles[pathname] ?? 'Prototipo A2'}`;
     let frame = 0;
-    if (hash)
-      frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView());
-    else {
+    let active = true;
+    if (hash) {
+      frame = requestAnimationFrame(() => {
+        // Fonts and the scroll scenes can change every section's document position.
+        // Let their layout updates finish before placing an explicitly selected anchor.
+        void document.fonts.ready.then(() => {
+          if (!active) return;
+          frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(() => {
+              document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+            });
+          });
+        });
+      });
+    } else {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       if (previous.current !== pathname) {
         const main = document.getElementById('main');
@@ -48,6 +60,7 @@ function RouteEffects() {
     };
     window.addEventListener('pageshow', onPageShow);
     return () => {
+      active = false;
       cancelAnimationFrame(frame);
       window.removeEventListener('pageshow', onPageShow);
     };

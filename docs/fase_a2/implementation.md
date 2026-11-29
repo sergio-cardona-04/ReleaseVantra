@@ -183,6 +183,8 @@ La restauración automática de scroll del navegador se desactiva al arrancar. A
 
 `RouteEffects` coloca las rutas sin ancla en el inicio antes de pintar y cancela cualquier frame de navegación a un ancla que quede pendiente al cambiar de ruta. Se evita el ajuste automático de anclaje de scroll dentro de la landing mientras cambian las medidas por fuentes o escenas. La restauración desde la caché del navegador a `/` sin ancla también vuelve al inicio.
 
+Para los enlaces internos a secciones, la navegación espera `document.fonts.ready` y dos frames de estabilización del layout antes de posicionar el destino. Si se cambia de ruta durante esa espera, se cancela la navegación anterior. Esto evita desalineaciones cuando las fuentes tardías cambian la altura de las secciones anteriores al destino.
+
 ### Comportamiento compartido
 
 - Enlace inicial para saltar al contenido, `lang=es`, títulos por ruta y estructura de encabezados.
