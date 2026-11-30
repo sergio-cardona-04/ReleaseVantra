@@ -43,6 +43,7 @@ export function provisionLocalSecrets() {
     'MIGRATION_DB_PASSWORD',
     'APPLICATION_DB_PASSWORD',
     'PERMISSION_DB_PASSWORD',
+    'IDENTITY_DB_PASSWORD',
     'SEED_DEMO_PASSWORD',
   ]) {
     if (!process.env[key]) {
@@ -52,6 +53,11 @@ export function provisionLocalSecrets() {
     }
   }
   const values = {
+    AUTH_DATABASE_URL: localUrl(
+      'releasevantra_auth',
+      process.env.IDENTITY_DB_PASSWORD!,
+      'releasevantra',
+    ),
     DATABASE_URL: localUrl(
       'releasevantra_app',
       process.env.APPLICATION_DB_PASSWORD!,

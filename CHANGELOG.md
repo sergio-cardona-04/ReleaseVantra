@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Fase A4 en `feat/005-fase-a4`: registro transaccional de usuario/organización/ADMIN/suscripción, sesiones opacas con cookies y CSRF, login/logout, organizaciones autorizadas y RBAC por membresía. Broker SQL de identidad de mínimo privilegio mediante quinta migración incremental, invitaciones de un uso con plazas concurrentes, integración mínima de acceso/cuenta conservando mocks, controles HTTP, suites aisladas y documentación en docs/fase_a4. Recuperación y verificación por correo declaradas no disponibles; sin módulos A5 ni servicios externos.
+
 - Auditoría A3: migración incremental `202611290004_project_integrity` valida proyecto de incidentes/ejecuciones en INSERT y UPDATE y hace inmutable la asociación repositorio–proyecto. Conserva metadatos editables e historial, añade casos válidos/inválidos y mantiene intactas las migraciones anteriores.
 
 - Fase A3 en `feat/004-fase-a3`: PostgreSQL 17.12 en proyecto Compose `releasevantra`, Prisma 7.10.1, 26 tablas/65 FK, cuatro migraciones, restricciones históricas y multiempresa, FORCE RLS en 23 tablas y cuentas SQL separadas. Seed idempotente con tres planes, dos organizaciones, 12 usuarios/membresías, cuatro proyectos y diez ambientes/políticas. Pruebas PostgreSQL en bases temporales, diseño DynamoDB validado sin AWS, guías A3, respaldo/restauración y CI ampliado; sin conexión de mocks, autenticación ni cambios visuales.

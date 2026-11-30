@@ -1,5 +1,7 @@
 import { Client } from 'pg';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
+import { createDatabaseClient } from '../src/infrastructure/database/client.js';
+import { seedDatabase } from '../prisma/seed-data.js';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -12,13 +14,17 @@ import {
 } from './database-settings.js';
 
 loadDatabaseEnvironment();
+const mode = process.argv[2] ?? 'persistence';
+if (!['persistence', 'auth', 'e2e'].includes(mode))
+  throw new Error('Suite de pruebas no admitida.');
 if (process.env.NODE_ENV === 'production')
   throw new Error('No se ejecutan fixtures en producción.');
 const settings = localSettings();
 if (
   !process.env.MIGRATION_DB_PASSWORD ||
   !process.env.APPLICATION_DB_PASSWORD ||
-  !process.env.PERMISSION_DB_PASSWORD
+  !process.env.PERMISSION_DB_PASSWORD ||
+  !process.env.IDENTITY_DB_PASSWORD
 )
   throw new Error('Ejecuta npm run db:prepare antes de las pruebas.');
 const name = 'releasevantra_test_' + randomUUID().replaceAll('-', '');
@@ -36,7 +42,7 @@ try {
   created = true;
   await admin.query(`REVOKE ALL ON DATABASE ${identifier(name)} FROM PUBLIC`);
   await admin.query(
-    `GRANT CONNECT ON DATABASE ${identifier(name)} TO releasevantra_app,releasevantra_permission_test`,
+    `GRANT CONNECT ON DATABASE ${identifier(name)} TO releasevantra_app,releasevantra_permission_test,releasevantra_auth`,
   );
   const env = {
     ...process.env,
@@ -49,6 +55,14 @@ try {
     ),
     A3_TEST_ADMIN_URL: localUrl('releasevantra_admin', settings.POSTGRES_PASSWORD, name),
     A3_TEST_APP_URL: localUrl('releasevantra_app', process.env.APPLICATION_DB_PASSWORD!, name),
+    A4_TEST_AUTH_URL: localUrl('releasevantra_auth', process.env.IDENTITY_DB_PASSWORD!, name),
+    DATABASE_URL: localUrl('releasevantra_app', process.env.APPLICATION_DB_PASSWORD!, name),
+    AUTH_DATABASE_URL: localUrl('releasevantra_auth', process.env.IDENTITY_DB_PASSWORD!, name),
+    AUTH_ORIGINS: 'http://127.0.0.1:5173,http://localhost:5173',
+    AUTH_COOKIE_SECURE: 'false',
+    AUTH_TRUST_PROXY: 'false',
+    A4_E2E_PASSWORD: randomBytes(32).toString('hex'),
+    A4_E2E_MODE: mode === 'e2e' ? '1' : '0',
     A3_TEST_PERMISSION_URL: localUrl(
       'releasevantra_permission_test',
       process.env.PERMISSION_DB_PASSWORD!,
@@ -61,16 +75,35 @@ try {
     { cwd, env, stdio: 'inherit' },
   );
   if (migration.status !== 0) throw new Error('Las migraciones desde cero no aprobaron.');
-  const tests = spawnSync(
-    process.execPath,
-    [
-      join(dirname(require.resolve('vitest/package.json')), 'vitest.mjs'),
-      'run',
-      '--config',
-      'vitest.persistence.config.ts',
-    ],
-    { cwd, env, stdio: 'inherit' },
-  );
+  let tests;
+  if (mode === 'e2e') {
+    const seedClient = createDatabaseClient(env.A3_TEST_ADMIN_URL, 1);
+    try {
+      await seedDatabase(seedClient, env.A4_E2E_PASSWORD);
+    } finally {
+      await seedClient.$disconnect();
+    }
+    tests = spawnSync(
+      process.execPath,
+      [
+        join(dirname(require.resolve('@playwright/test/package.json')), 'cli.js'),
+        'test',
+        ...process.argv.slice(3),
+      ],
+      { cwd: fileURLToPath(new URL('../../..', import.meta.url)), env, stdio: 'inherit' },
+    );
+  } else
+    tests = spawnSync(
+      process.execPath,
+      [
+        join(dirname(require.resolve('vitest/package.json')), 'vitest.mjs'),
+        'run',
+        '--config',
+        mode === 'auth' ? 'vitest.identity.config.ts' : 'vitest.persistence.config.ts',
+        ...process.argv.slice(3),
+      ],
+      { cwd, env, stdio: 'inherit' },
+    );
   process.exitCode = tests.status ?? 1;
 } catch {
   console.error(

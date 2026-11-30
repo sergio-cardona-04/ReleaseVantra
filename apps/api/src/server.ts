@@ -1,11 +1,29 @@
 import { createApp } from './app.js';
 import { readEnv } from './config/env.js';
+import {
+  e2eRateScale,
+  loadLocalAuthConnections,
+  readAuthConfig,
+  requireHttpDatabaseUrl,
+} from './config/auth.js';
+import { closeIdentityService } from './modules/identity/identity-service.js';
+import { RateLimiter } from './modules/identity/http-security.js';
 
 function main() {
   const config = readEnv();
-  const server = createApp().listen(config.PORT, config.HOST, () => {
-    console.info(`[api] Escuchando en http://${config.HOST}:${config.PORT}`);
-  });
+  loadLocalAuthConnections();
+  readAuthConfig();
+  if (config.NODE_ENV === 'production') {
+    requireHttpDatabaseUrl(process.env.DATABASE_URL, 'releasevantra_app');
+    requireHttpDatabaseUrl(process.env.AUTH_DATABASE_URL, 'releasevantra_auth');
+  }
+  const server = createApp({ limiter: new RateLimiter(Date.now, e2eRateScale()) }).listen(
+    config.PORT,
+    config.HOST,
+    () => {
+      console.info(`[api] Escuchando en http://${config.HOST}:${config.PORT}`);
+    },
+  );
 
   let shuttingDown = false;
 
@@ -22,11 +40,16 @@ function main() {
     deadline.unref();
 
     server.close((error) => {
-      clearTimeout(deadline);
       if (error) {
         console.error('[api] No se pudo completar el cierre.');
         process.exitCode = 1;
       }
+      void closeIdentityService()
+        .catch(() => {
+          console.error('[api] No se pudo cerrar el acceso a datos.');
+          process.exitCode = 1;
+        })
+        .finally(() => clearTimeout(deadline));
     });
   };
 

@@ -14,13 +14,13 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      command: 'npm run dev:api',
+      command: 'npm run start:api',
       url: 'http://127.0.0.1:3000/api/health',
       reuseExistingServer: false,
       env: { NODE_ENV: 'test', HOST: '127.0.0.1', PORT: '3000' },
     },
     {
-      command: 'npm run dev:web',
+      command: 'npm run preview --workspace @releasevantra/web -- --port 5173',
       url: 'http://127.0.0.1:5173',
       reuseExistingServer: false,
       env: { WEB_PORT: '5173', API_PROXY_TARGET: 'http://127.0.0.1:3000' },

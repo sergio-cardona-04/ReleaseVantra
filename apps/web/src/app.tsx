@@ -4,6 +4,8 @@ import { PublicLayout } from '@/layouts/public-layout';
 import { AppLayout } from '@/layouts/app-layout';
 import { Landing } from '@/pages/landing';
 import { AuthPage } from '@/pages/auth';
+import { AccountPage } from '@/pages/account';
+import { RegistrationProvider, SessionProvider } from '@/components/auth-provider';
 import { DocsPage, FeaturesPage, NotFoundPage, PricingPage } from '@/pages/public-pages';
 import { Skeleton } from '@/components/ui/primitives';
 import { navigation } from '@/lib/navigation';
@@ -25,6 +27,7 @@ function RouteEffects() {
       '/register': 'Crear cuenta',
       '/register/organization': 'Registrar organización',
       '/forgot-password': 'Recuperar acceso',
+      '/account': 'Cuenta y organizaciones',
       '/docs': 'Documentación',
     };
     document.title = `ReleaseVantra | ${page?.title ?? titles[pathname] ?? 'Prototipo A2'}`;
@@ -71,56 +74,61 @@ function RouteEffects() {
 export function App() {
   return (
     <BrowserRouter>
-      <RouteEffects />
-      <Routes>
-        <Route element={<PublicLayout />}>
-          <Route index element={<Landing />} />
-          <Route path="features" element={<FeaturesPage />} />
-          <Route path="pricing" element={<PricingPage />} />
-          <Route path="login" element={<AuthPage key="login" mode="login" />} />
-          <Route path="register" element={<AuthPage key="register" mode="register" />} />
-          <Route
-            path="register/organization"
-            element={<AuthPage key="organization" mode="organization" />}
-          />
-          <Route path="forgot-password" element={<AuthPage key="forgot" mode="forgot" />} />
-          <Route path="invite/:token" element={<AuthPage key="invite" mode="invite" />} />
-          <Route path="docs" element={<DocsPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-        <Route path="app" element={<AppLayout />}>
-          {[
-            '',
-            'projects',
-            'projects/:id',
-            'versions',
-            'requests',
-            'requests/new',
-            'requests/:id',
-            'approvals',
-            'executions',
-            'incidents',
-            'audit',
-            'integrations/github',
-            'members',
-            'subscription',
-            'policies',
-            'intelligence',
-            'settings',
-          ].map((path) => (
-            <Route
-              key={path}
-              path={path}
-              element={
-                <Suspense fallback={<Skeleton />}>
-                  <WorkspacePage />
-                </Suspense>
-              }
-            />
-          ))}
-          <Route path="*" element={<NotFoundPage embedded />} />
-        </Route>
-      </Routes>
+      <SessionProvider>
+        <RouteEffects />
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route index element={<Landing />} />
+            <Route path="features" element={<FeaturesPage />} />
+            <Route path="pricing" element={<PricingPage />} />
+            <Route path="login" element={<AuthPage key="login" mode="login" />} />
+            <Route path="register" element={<RegistrationProvider />}>
+              <Route index element={<AuthPage key="register" mode="register" />} />
+              <Route
+                path="organization"
+                element={<AuthPage key="organization" mode="organization" />}
+              />
+            </Route>
+            <Route path="account" element={<AccountPage />} />
+            <Route path="forgot-password" element={<AuthPage key="forgot" mode="forgot" />} />
+            <Route path="invite/:token" element={<AuthPage key="invite" mode="invite" />} />
+            <Route path="docs" element={<DocsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+          <Route path="app" element={<AppLayout />}>
+            {[
+              '',
+              'projects',
+              'projects/:id',
+              'versions',
+              'requests',
+              'requests/new',
+              'requests/:id',
+              'approvals',
+              'executions',
+              'incidents',
+              'audit',
+              'integrations/github',
+              'members',
+              'subscription',
+              'policies',
+              'intelligence',
+              'settings',
+            ].map((path) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <Suspense fallback={<Skeleton />}>
+                    <WorkspacePage />
+                  </Suspense>
+                }
+              />
+            ))}
+            <Route path="*" element={<NotFoundPage embedded />} />
+          </Route>
+        </Routes>
+      </SessionProvider>
     </BrowserRouter>
   );
 }

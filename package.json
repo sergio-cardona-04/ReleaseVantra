@@ -22,8 +22,8 @@
     "db:logs": "docker compose -p releasevantra logs --tail 100 postgres",
     "db:down": "docker compose -p releasevantra down",
     "db:shell": "docker compose -p releasevantra exec postgres psql -U releasevantra_admin -d releasevantra",
-    "dev": "npm run build --workspace @releasevantra/shared && concurrently --kill-others --names shared,api,web \"npm run dev --workspace @releasevantra/shared\" \"npm run dev:api\" \"npm run dev:web\"",
-    "dev:api": "npm run dev --workspace @releasevantra/api",
+    "dev": "npm run build --workspace @releasevantra/shared && concurrently --kill-others --names shared,api,web \"npm run dev --workspace @releasevantra/shared\" \"npm run dev --workspace @releasevantra/api\" \"npm run dev:web\"",
+    "dev:api": "npm run build --workspace @releasevantra/shared && npm run dev --workspace @releasevantra/api",
     "dev:web": "npm run dev --workspace @releasevantra/web",
     "build": "npm run build --workspace @releasevantra/shared && npm run build --workspace @releasevantra/api && npm run build --workspace @releasevantra/web",
     "start:api": "npm run start --workspace @releasevantra/api",
@@ -33,7 +33,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run build --workspace @releasevantra/shared && npm run test --workspace @releasevantra/api",
-    "test:e2e": "npm run build --workspace @releasevantra/shared && playwright test",
+    "test:e2e": "npm run build && node --import tsx apps/api/scripts/test-persistence.ts e2e",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
     "db:generate": "npm run db:generate --workspace @releasevantra/api --",
     "db:prepare": "npm run db:prepare --workspace @releasevantra/api --",
@@ -41,7 +41,8 @@
     "db:migrate:dev": "npm run db:migrate:dev --workspace @releasevantra/api --",
     "db:migration:status": "npm run db:migration:status --workspace @releasevantra/api --",
     "db:seed": "npm run db:seed --workspace @releasevantra/api --",
-    "db:test": "npm run db:test --workspace @releasevantra/api --"
+    "db:test": "npm run db:test --workspace @releasevantra/api --",
+    "test:auth": "npm run test:auth --workspace @releasevantra/api --"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
