@@ -6,7 +6,7 @@ Plataforma SaaS B2B multiempresa para gestionar versiones, aprobaciones y ejecuc
 
 La landing está en `/`; entra por **«Explorar demostración»** desde `/login` o visita `/app`. En la demostración puedes cambiar organización, rol y plan visual. Los formularios no guardan información ni crean cuentas. Las acciones empresariales abren vistas conceptuales.
 
-**A3 implementada:** PostgreSQL local en Compose `releasevantra`, Prisma, 26 tablas, tres migraciones, RLS y seed idempotente. El prototipo sigue usando mocks. Consulta el [informe A3](docs/fase_a3/a3-report.md), el [modelo](docs/fase_a3/relational-model.md) y los [comandos de administración](docs/fase_a3/local-environment.md).
+**A3 implementada:** PostgreSQL local en Compose `releasevantra`, Prisma, 26 tablas, cuatro migraciones, RLS y seed idempotente. El prototipo sigue usando mocks. Consulta el [informe A3](docs/fase_a3/a3-report.md), el [modelo](docs/fase_a3/relational-model.md) y los [comandos de administración](docs/fase_a3/local-environment.md).
 
 Para preparar persistencia desde cero, después de `npm ci`:
 

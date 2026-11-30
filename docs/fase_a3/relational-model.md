@@ -18,6 +18,8 @@ Todas las referencias usan ON DELETE/UPDATE RESTRICT, sin cascadas históricas. 
 - Índices org/estado/fecha y solicitud para consultas; pendientes Outbox/jobs/invitaciones. Índices parciales: una política activa por ambiente y un intento activo por solicitud, incluyendo UNKNOWN junto con REQUESTED, DISPATCHING, QUEUED e IN_PROGRESS.
 - Triggers y privilegios protegen identidad, snapshots, versiones usadas, decisiones, intentos, resultados terminales y evidencia Outbox. Ver [seguridad](security.md).
 
+La cuarta migración, `202611290004_project_integrity`, añade dos controles SQL sin columnas, tablas ni FK nuevas: incidents valida organización/proyecto de la ejecución mediante su solicitud (INSERT/UPDATE, vínculo opcional), y github_repositories conserva project_id desde su creación. Los padres usados por la validación del incidente ya son inmutables. La asociación fija del repositorio protege permisos workflow/ambiente incluso sin versiones y evita carreras con altas concurrentes de permisos, conservando los metadatos editables. Ver [justificación de seguridad](security.md).
+
 Prisma representa columnas, enums, FK, uniques e índices ordinarios. CHECK, índices parciales, RLS, funciones, triggers y permisos se mantienen en SQL versionado. No se activa la función experimental partialIndexes; las relaciones políticas/ambiente y ejecuciones/solicitud siguen siendo colecciones porque la unicidad solo afecta un subconjunto de estados. No sustituir migraciones por db push ni eliminar SQL al evolucionar el modelo.
 
 ## Diccionario completo

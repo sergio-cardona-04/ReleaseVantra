@@ -2,6 +2,8 @@
 
 Las 26 entidades y 65 FK físicas. Flechas desde tabla dependiente a tabla referenciada, rotuladas con columnas dependientes; no indican cardinalidad. Claves/nulabilidad y referencias completas en el [diccionario](relational-model.md). Se omiten únicamente funciones/triggers y la tabla técnica de migraciones.
 
+Control adicional sin FK nueva: un trigger valida que el proyecto de incidents coincida con el de deployment_requests al recorrer pipeline_executions. Otro trigger impide reasignar github_repositories.project_id. Se gestionan en la cuarta migración; las 65 flechas físicas no cambian.
+
 ```mermaid
 flowchart LR
   users["users"]

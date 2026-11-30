@@ -27,6 +27,7 @@ apps/api/
       202611290001_initial_model/migration.sql
       202611290002_tenant_security/migration.sql
       202611290003_protect_evidence/migration.sql
+      202611290004_project_integrity/migration.sql
   scripts/
     database-settings.ts
     bootstrap-database.ts
@@ -60,7 +61,7 @@ FK compuestas impiden cruces de organización y, para recursos de solicitudes/ve
 
 Prisma CLI/client/adapter-pg **7.10.1**, pg **8.23.1** y @node-rs/argon2 **2.2.2**, fijados sin actualizar React, Vite, Express ni TypeScript. Se eligió línea estable, no Prisma 8 RC. Prisma Config separa URL de migración y shadow; cliente ESM generado explícitamente antes de build/typecheck. Acceso normal perezoso con DATABASE_URL, pool acotado, desconexión y helper transaccional RLS; no se importa en health ni se expone al navegador.
 
-Tres migraciones SQL versionadas, sin contraseñas, aplicadas con migrate deploy. CHECK, índices parciales, RLS, funciones, triggers y permisos quedan gestionados explícitamente en SQL, sin función experimental partialIndexes. `migrate diff` entre las migraciones y schema.prisma terminó con **No difference detected**. Esta comparación no sustituye las pruebas SQL de características no representadas por Prisma.
+Cuatro migraciones SQL versionadas, sin contraseñas, aplicadas con migrate deploy. CHECK, índices parciales, RLS, funciones, triggers y permisos quedan gestionados explícitamente en SQL, sin función experimental partialIndexes. En la entrega original de tres migraciones, `migrate diff` contra schema.prisma terminó con **No difference detected**. La cuarta solo añade funciones/triggers; no se reinicializó la shadow para repetir esa comparación en la revisión de auditoría. Esta comparación no sustituye las pruebas SQL de características no representadas por Prisma.
 
 ## 5. Docker
 
@@ -92,24 +93,26 @@ Los archivos publicables se compararon con los ocho valores secretos locales: si
 
 ## 8. Verificaciones y resultados
 
+La tabla conserva también verificaciones históricas de la entrega original. En la revisión de auditoría se volvieron a ejecutar persistencia, check, E2E, estado de migraciones y revisión de diff; instalación/auditoría de dependencias, backup/restore y pruebas con servicio detenido corresponden a la entrega original.
+
 | Comando/verificación                                                                                                  | Resultado                                                             |
 | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `npm ci`                                                                                                              | Instalación reproducible; cero vulnerabilidades reportadas            |
 | `npm audit`                                                                                                           | Cero vulnerabilidades reportadas                                      |
 | `npm run check`                                                                                                       | Formato, ESLint, tipos, pruebas y compilaciones aprobados             |
 | `npm test`                                                                                                            | 14 aprobadas: 10 originales HTTP/configuración y 4 de diseño DynamoDB |
-| `npm run db:test`                                                                                                     | 36 aprobadas contra PostgreSQL real, base temporal desde cero         |
+| `npm run db:test`                                                                                                     | 49 aprobadas contra PostgreSQL real, base temporal desde cero         |
 | `npm run test:e2e -- --workers=2`                                                                                     | 36 aprobadas, sin cambiar frontend ni aserciones                      |
-| `npm run db:migration:status`                                                                                         | Tres migraciones aplicadas, esquema actualizado                       |
-| `prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code` desde apps/api | Sin diferencias; usa shadow exclusiva                                 |
+| `npm run db:migration:status`                                                                                         | Cuatro migraciones aplicadas, esquema actualizado                     |
+| `prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code` desde apps/api | Entrega original: sin diferencias; no repetida en la revisión         |
 | `npm test` con PostgreSQL detenido                                                                                    | Las 14 aprobadas; health independiente                                |
 | restart, down/up, backup/restore                                                                                      | Datos/UUID conservados, restauración en base nueva verificada         |
 | Catálogo SQL y seed repetido                                                                                          | 26 tablas, 26 enums, 65 FK, 37 CHECK, 23 políticas, seed exacto       |
 | `git diff --check`, ignores y comparación de secretos                                                                 | Sin errores de espacios; secretos/configuración local excluidos       |
 
-Resultado final: **86 pruebas aprobadas** (14 API/diseño + 36 PostgreSQL + 36 E2E).
+Resultado final de la revisión: **99 pruebas aprobadas** (14 API/diseño + 49 PostgreSQL + 36 E2E). La entrega original aprobó 86; se añaden 13 regresiones.
 
-Las 36 pruebas PostgreSQL cubren migraciones desde cero, seed idempotente, planes/cuotas estructurales, salts/hash reales, RLS propia/ajena/sin contexto, limpieza del pool tras commit/rollback, DDL y cambio de rol denegados, FK cruzadas por SQL directo, consumo mensual y reservas, CHECK, aprobadores únicos/autoaprobación, intentos/idempotencia/UNKNOWN, referencias históricas, snapshots/versiones/resultados inmutables, webhook confirmado sin organización, rollback Outbox y GRANT/REVOKE.
+Las 49 pruebas PostgreSQL cubren migraciones desde cero, seed idempotente, planes/cuotas estructurales, salts/hash reales, RLS propia/ajena/sin contexto, limpieza del pool tras commit/rollback, DDL y cambio de rol denegados, FK cruzadas por SQL directo, consumo mensual y reservas, CHECK, aprobadores únicos/autoaprobación, intentos/idempotencia/UNKNOWN, referencias históricas, snapshots/versiones/resultados inmutables, webhook confirmado sin organización, rollback Outbox y GRANT/REVOKE.
 
 Fallos encontrados y resueltos: Prisma exige únicos compuestos para relaciones 1:1 con FK compuesta; se añadieron sin modificar la semántica. Su introspección convertía índices parciales en relaciones de una sola fila; se conservan colecciones y SQL explícito. La CLI se resuelve por su export público build/index.js. El enum ambient const de Argon2 no es compatible con verbatimModuleSyntax; se fija el valor Argon2id documentado. npm audit detectó Effect transitivo vulnerable: override acotado a @prisma/config → effect 3.22.5, confirmado con instalación limpia y auditoría. [Aviso y versión corregida](https://github.com/advisories/GHSA-7589-6fvf-x4pw).
 
@@ -136,3 +139,17 @@ Las garantías estructurales no reemplazan autorización o reglas de dominio. Ú
 Esquema y entorno listos para desarrollar autenticación, organizaciones y RBAC. A4 deberá diseñar acceso mínimo a identidad global/sesiones, verificar membresía antes del contexto transaccional y mantener aislamiento probado. No se inicia A4 ni se conecta A2 automáticamente.
 
 La notificación Windows solicitada utiliza el script parametrizable de finalización. No instala tareas programadas ni cambia configuración del sistema.
+
+## Revisión de auditoría A3: integridad por proyecto
+
+Trabajo sobre `feat/004-fase-a3`, partiendo del árbol limpio en `f9c94b7`. Única migración añadida: `202611290004_project_integrity`; las tres aplicadas anteriormente permanecen sin cambios. No cambian tablas, columnas, enums, FK, CHECK ni índices. Los controles son SQL explícito, por lo que schema.prisma no requiere modificaciones.
+
+Hallazgo 1: las FK de incidents comprobaban organización, pero no que el proyecto de la ejecución coincidiera. Un trigger BEFORE INSERT OR UPDATE verifica esa coincidencia mediante pipeline_executions → deployment_requests, permite ejecución NULL y rechaza cruces con SQLSTATE 23514. Los padres ya son inmutables, por lo que no pueden deshacer la coherencia luego.
+
+Hallazgo 2: un repositorio sin versiones podía cambiar project_id dejando permisos workflow/ambiente incoherentes. Se congela su asociación desde la creación, incluso sin hijos, en vez de permitir movimientos condicionados a una consulta que pudiera competir con nuevas dependencias. Mismo project_id y metadatos siguen admitidos. No se traslada, elimina ni reescribe evidencia existente.
+
+Se añadieron 13 regresiones: incidentes manuales/vinculados válidos con admin y aplicación, cruces entre proyectos de la misma organización, cambios de proyecto/ejecución, asociación desde NULL, ejecución de otra empresa; repositorios sin versiones con permisos activos/deshabilitados, sin permisos, metadatos válidos e historial intacto tras rechazar traslado. SAVEPOINT permite comprobar que las asociaciones originales permanecen tras los intentos rechazados.
+
+La revisión administrativa previa dio cero incidentes o permisos inconsistentes; tras aplicar únicamente el incremento, las 26 tablas y sus 55 filas de negocio conservaron exactamente su contenido (comparación de hashes por tabla), y pasaron de tres a cuatro migraciones. No se ejecutó seed, reset, down ni eliminación de datos de desarrollo. Las pruebas solo crean y limpian bases temporales nuevas de cada invocación.
+
+Validación real de esta revisión: `npm run db:test` aprobó 49 pruebas; `npm run check` aprobó formato, ESLint, tipos, 14 pruebas API/diseño y compilaciones; `npm run test:e2e -- --workers=2` aprobó las 36 de Chromium en 1,6 minutos. Total: 99 pruebas, sin fallos en estas ejecuciones. `npm run db:migration:status` confirmó cuatro migraciones y esquema actualizado. `git diff --check` pasó y la comparación contra HEAD confirmó que las tres migraciones anteriores, apps/web y tests/e2e no se modificaron. Sin commits, pushes ni merges.

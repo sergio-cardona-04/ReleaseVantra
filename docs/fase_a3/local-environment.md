@@ -71,7 +71,7 @@ Consulta de ejemplo:
 docker compose -p releasevantra exec postgres psql -U releasevantra_admin -d releasevantra -c "SELECT o.name, p.code FROM organizations o JOIN subscriptions s ON s.organization_id=o.id JOIN plans p ON p.id=s.plan_id ORDER BY o.name;"
 ```
 
-Revisar el SQL generado al crear migraciones: conservar CHECK, funciones, triggers, índices parciales, permisos y RLS. La shadow es desechable y exclusiva de migrate dev; nunca apuntarla a desarrollo. No usar db push ni aceptar un reset de una base con datos. Las tres migraciones entregadas se aplican con migrate deploy sin reset, después de preparar roles.
+Revisar el SQL generado al crear migraciones: conservar CHECK, funciones, triggers, índices parciales, permisos y RLS. La shadow es desechable y exclusiva de migrate dev; nunca apuntarla a desarrollo. No usar db push ni aceptar un reset de una base con datos. Las cuatro migraciones entregadas se aplican con migrate deploy sin reset, después de preparar roles. La cuarta solo añade funciones/triggers, sin modificar filas existentes. En otra base, revisar administrativamente incidentes/ejecuciones y permisos workflow/ambiente antes de aplicarla: los triggers protegen nuevas escrituras, no reparan inconsistencias históricas por sí solos. En la base local se comprobó que no existían inconsistencias antes de migrar.
 
 `npm ci`, dev y build no inician, borran ni migran PostgreSQL. Build/typecheck generan el cliente sin conectarse. Las pruebas de persistencia exigen servicio y roles, crean una base releasevantra_test_<UUID> y eliminan exclusivamente la creada en esa invocación tras verificar nombre/propietario. No ejecutan fixtures sobre desarrollo. Health sigue independiente de PostgreSQL.
 

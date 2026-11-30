@@ -14,14 +14,18 @@ export async function insert(client: PoolClient, table: string, values: Record<s
   return result.rows[0]!.id;
 }
 
-export async function fixture(client: PoolClient, slug = 'org-astera') {
+export async function repositoryFixture(
+  client: PoolClient,
+  slug = 'org-astera',
+  projectOffset = 0,
+) {
   const org = (
     await client.query<{ id: string }>('SELECT id FROM organizations WHERE slug=$1', [slug])
   ).rows[0]!.id;
   const project = (
     await client.query<{ id: string }>(
-      'SELECT id FROM projects WHERE organization_id=$1 ORDER BY slug LIMIT 1',
-      [org],
+      'SELECT id FROM projects WHERE organization_id=$1 ORDER BY slug LIMIT 1 OFFSET $2',
+      [org, projectOffset],
     )
   ).rows[0]!.id;
   const env = (
@@ -72,6 +76,12 @@ export async function fixture(client: PoolClient, slug = 'org-astera') {
     supports_dispatch: true,
     is_authorized: true,
   });
+  return { org, project, env, developer, approver, operator, installation, repository, workflow };
+}
+
+export async function fixture(client: PoolClient, slug = 'org-astera', projectOffset = 0) {
+  const github = await repositoryFixture(client, slug, projectOffset);
+  const { org, project, env, developer, repository, workflow } = github;
   const version = await insert(client, 'versions', {
     organization_id: org,
     project_id: project,
@@ -89,7 +99,7 @@ export async function fixture(client: PoolClient, slug = 'org-astera') {
     version_id: version,
     workflow_id: workflow,
     requested_by_membership_id: developer,
-    request_number: 1,
+    request_number: projectOffset + 1,
     title: 'Rollback-only fixture',
     justification: 'Integration test only',
     target_commit_sha: 'a'.repeat(40),
@@ -101,15 +111,7 @@ export async function fixture(client: PoolClient, slug = 'org-astera') {
   };
   const request = await insert(client, 'deployment_requests', requestData);
   return {
-    org,
-    project,
-    env,
-    developer,
-    approver,
-    operator,
-    installation,
-    repository,
-    workflow,
+    ...github,
     version,
     request,
     requestData,
@@ -126,5 +128,18 @@ export function executionData(f: Awaited<ReturnType<typeof fixture>>) {
     dispatch_correlation_id: randomUUID(),
     status: 'REQUESTED',
     requested_at: new Date(),
+  };
+}
+
+export function incidentData(f: Awaited<ReturnType<typeof fixture>>, execution: string | null) {
+  return {
+    organization_id: f.org,
+    project_id: f.project,
+    pipeline_execution_id: execution,
+    title: 'Rollback-only incident',
+    description: 'Project integrity regression fixture',
+    severity: 'LOW',
+    status: 'OPEN',
+    created_by_membership_id: f.developer,
   };
 }

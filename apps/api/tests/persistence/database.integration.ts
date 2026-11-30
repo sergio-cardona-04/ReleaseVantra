@@ -7,7 +7,7 @@ import {
   withOrganization,
 } from '../../src/infrastructure/database/client.js';
 import { seedDatabase } from '../../prisma/seed-data.js';
-import { executionData, fixture, insert } from './fixtures.js';
+import { executionData, fixture, incidentData, insert, repositoryFixture } from './fixtures.js';
 
 const name = process.env.A3_TEST_DATABASE;
 if (!name || !/^releasevantra_test_[a-f0-9]{32}$/.test(name))
@@ -79,7 +79,7 @@ test('migraciones desde cero: 26 tablas, enums, 65 FK y 23 políticas FORCE RLS'
       (await admin.query('SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL'))
         .rows[0].count,
     ),
-  ).toBe(3);
+  ).toBe(4);
   expect(
     (
       await admin.query(
@@ -661,3 +661,217 @@ test('GRANT y REVOKE se verifican con la cuenta de permisos', async () => {
     await permission.end();
   }
 });
+
+for (const connection of ['admin', 'app'] as const) {
+  test(`incidente manual o con ejecución del mismo proyecto es válido (${connection})`, async () =>
+    transaction(
+      async (c) => {
+        const f = await fixture(c);
+        const execution = await insert(c, 'pipeline_executions', executionData(f));
+        const manual = await insert(c, 'incidents', incidentData(f, null));
+        const linked = await insert(c, 'incidents', incidentData(f, execution));
+        expect(
+          (await c.query('SELECT pipeline_execution_id FROM incidents WHERE id=$1', [manual]))
+            .rows[0],
+        ).toEqual({ pipeline_execution_id: null });
+        await c.query("UPDATE incidents SET description='Updated fixture' WHERE id=$1", [linked]);
+        expect(
+          (
+            await c.query('SELECT project_id,pipeline_execution_id FROM incidents WHERE id=$1', [
+              linked,
+            ])
+          ).rows[0],
+        ).toEqual({ project_id: f.project, pipeline_execution_id: execution });
+      },
+      connection === 'app' ? astera : undefined,
+    ));
+
+  test(`incidente rechaza ejecución de otro proyecto de la misma empresa (${connection})`, async () =>
+    transaction(
+      async (c) => {
+        const f = await fixture(c);
+        const execution = await insert(c, 'pipeline_executions', executionData(f));
+        const other = (
+          await c.query('SELECT id FROM projects WHERE organization_id=$1 AND id<>$2 LIMIT 1', [
+            f.org,
+            f.project,
+          ])
+        ).rows[0].id;
+        await denied(
+          insert(c, 'incidents', { ...incidentData(f, execution), project_id: other }),
+          '23514',
+        );
+      },
+      connection === 'app' ? astera : undefined,
+    ));
+}
+
+test('actualizar proyecto de incidente vinculado se rechaza y conserva su asociación', async () =>
+  transaction(async (c) => {
+    const f = await fixture(c);
+    const execution = await insert(c, 'pipeline_executions', executionData(f));
+    const id = await insert(c, 'incidents', incidentData(f, execution));
+    const other = (
+      await c.query('SELECT id FROM projects WHERE organization_id=$1 AND id<>$2 LIMIT 1', [
+        f.org,
+        f.project,
+      ])
+    ).rows[0].id;
+    await c.query('SAVEPOINT invalid_incident_change');
+    await denied(c.query('UPDATE incidents SET project_id=$1 WHERE id=$2', [other, id]), '23514');
+    await c.query('ROLLBACK TO SAVEPOINT invalid_incident_change');
+    expect(
+      (await c.query('SELECT project_id,pipeline_execution_id FROM incidents WHERE id=$1', [id]))
+        .rows[0],
+    ).toEqual({ project_id: f.project, pipeline_execution_id: execution });
+  }));
+
+test('actualizar ejecución de incidente no permite cambiarla por una de otro proyecto', async () =>
+  transaction(async (c) => {
+    const a = await fixture(c);
+    const b = await fixture(c, 'org-astera', 1);
+    const first = await insert(c, 'pipeline_executions', executionData(a));
+    const other = await insert(c, 'pipeline_executions', executionData(b));
+    const id = await insert(c, 'incidents', incidentData(a, first));
+    await denied(
+      c.query('UPDATE incidents SET pipeline_execution_id=$1 WHERE id=$2', [other, id]),
+      '23514',
+    );
+  }));
+
+test('incidente manual permite cambiar proyecto pero valida la ejecución al vincularla', async () =>
+  transaction(async (c) => {
+    const f = await fixture(c);
+    const execution = await insert(c, 'pipeline_executions', executionData(f));
+    const id = await insert(c, 'incidents', incidentData(f, null));
+    const other = (
+      await c.query('SELECT id FROM projects WHERE organization_id=$1 AND id<>$2 LIMIT 1', [
+        f.org,
+        f.project,
+      ])
+    ).rows[0].id;
+    await c.query('UPDATE incidents SET project_id=$1 WHERE id=$2', [other, id]);
+    expect(
+      (await c.query('SELECT project_id,pipeline_execution_id FROM incidents WHERE id=$1', [id]))
+        .rows[0],
+    ).toEqual({ project_id: other, pipeline_execution_id: null });
+    await denied(
+      c.query('UPDATE incidents SET pipeline_execution_id=$1 WHERE id=$2', [execution, id]),
+      '23514',
+    );
+  }));
+
+test('incidente también rechaza una ejecución de otra organización', async () =>
+  transaction(async (c) => {
+    const a = await fixture(c);
+    const b = await fixture(c, 'org-faroware');
+    const execution = await insert(c, 'pipeline_executions', executionData(b));
+    await denied(insert(c, 'incidents', incidentData(a, execution)), '23514');
+  }));
+
+for (const enabled of [true, false])
+  test(`repositorio sin versiones no se mueve con permiso ${enabled ? 'activo' : 'deshabilitado'}`, async () =>
+    transaction(async (c) => {
+      // No version/request FK can mask the regression: this graph contains only workflow/permission.
+      const f = await repositoryFixture(c);
+      const id = await insert(c, 'workflow_environment_permissions', {
+        organization_id: f.org,
+        workflow_id: f.workflow,
+        environment_id: f.env,
+        is_enabled: enabled,
+      });
+      expect(
+        (await c.query('SELECT id FROM versions WHERE repository_id=$1', [f.repository])).rowCount,
+      ).toBe(0);
+      const other = (
+        await c.query('SELECT id FROM projects WHERE organization_id=$1 AND id<>$2 LIMIT 1', [
+          f.org,
+          f.project,
+        ])
+      ).rows[0].id;
+      await c.query('SAVEPOINT invalid_repository_move');
+      await denied(
+        c.query('UPDATE github_repositories SET project_id=$1 WHERE id=$2', [other, f.repository]),
+        '23514',
+      );
+      await c.query('ROLLBACK TO SAVEPOINT invalid_repository_move');
+      expect(
+        (
+          await c.query(
+            'SELECT r.project_id,e.project_id AS environment_project,p.is_enabled FROM workflow_environment_permissions p JOIN github_workflows w ON w.id=p.workflow_id JOIN github_repositories r ON r.id=w.repository_id JOIN environments e ON e.id=p.environment_id WHERE p.id=$1',
+            [id],
+          )
+        ).rows[0],
+      ).toEqual({ project_id: f.project, environment_project: f.project, is_enabled: enabled });
+    }, astera));
+
+test('repositorio conserva proyecto incluso sin permisos asociados', async () =>
+  transaction(async (c) => {
+    const f = await repositoryFixture(c);
+    const other = (
+      await c.query('SELECT id FROM projects WHERE organization_id=$1 AND id<>$2 LIMIT 1', [
+        f.org,
+        f.project,
+      ])
+    ).rows[0].id;
+    await denied(
+      c.query('UPDATE github_repositories SET project_id=$1 WHERE id=$2', [other, f.repository]),
+      '23514',
+    );
+  }));
+
+test('repositorio permite actualizar metadatos y asignar el mismo proyecto sin alterar permisos', async () =>
+  transaction(async (c) => {
+    const f = await repositoryFixture(c);
+    const permission = await insert(c, 'workflow_environment_permissions', {
+      organization_id: f.org,
+      workflow_id: f.workflow,
+      environment_id: f.env,
+      is_enabled: true,
+    });
+    await c.query(
+      "UPDATE github_repositories SET name='renamed-fixture',project_id=$1 WHERE id=$2",
+      [f.project, f.repository],
+    );
+    expect(
+      (await c.query('SELECT name,project_id FROM github_repositories WHERE id=$1', [f.repository]))
+        .rows[0],
+    ).toEqual({ name: 'renamed-fixture', project_id: f.project });
+    expect(
+      (
+        await c.query(
+          'SELECT environment_id,is_enabled FROM workflow_environment_permissions WHERE id=$1',
+          [permission],
+        )
+      ).rows[0],
+    ).toEqual({ environment_id: f.env, is_enabled: true });
+  }, astera));
+
+test('repositorio utilizado conserva proyecto y referencias históricas tras un intento de traslado', async () =>
+  transaction(async (c) => {
+    const f = await fixture(c);
+    const other = (
+      await c.query('SELECT id FROM projects WHERE organization_id=$1 AND id<>$2 LIMIT 1', [
+        f.org,
+        f.project,
+      ])
+    ).rows[0].id;
+    await c.query('SAVEPOINT historical_repository_move');
+    await denied(
+      c.query('UPDATE github_repositories SET project_id=$1 WHERE id=$2', [other, f.repository]),
+      '23514',
+    );
+    await c.query('ROLLBACK TO SAVEPOINT historical_repository_move');
+    expect(
+      (await c.query('SELECT project_id,repository_id FROM versions WHERE id=$1', [f.version]))
+        .rows[0],
+    ).toEqual({ project_id: f.project, repository_id: f.repository });
+    expect(
+      (
+        await c.query(
+          'SELECT project_id,version_id,workflow_id FROM deployment_requests WHERE id=$1',
+          [f.request],
+        )
+      ).rows[0],
+    ).toEqual({ project_id: f.project, version_id: f.version, workflow_id: f.workflow });
+  }));

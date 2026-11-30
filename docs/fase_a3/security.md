@@ -21,6 +21,10 @@ Los tres roles separados tienen LOGIN y secretos locales aleatorios. Se revocan 
 
 Las FK compuestas incorporan organization_id e impiden relaciones cruzadas incluso con SQL administrativo. Las de solicitud/versión añaden project_id. Triggers verifican workflow/repositorio/commit/ref y permisos workflow/ambiente del mismo proyecto. No hay funciones SECURITY DEFINER.
 
+La migración incremental `202611290004_project_integrity` verifica en INSERT y UPDATE de incidents que, cuando pipeline_execution_id no sea NULL, su solicitud corresponda a la misma organización y project_id. Sin ejecución, se conservan los incidentes manuales. La solicitud de una ejecución y el proyecto de la solicitud ya son inmutables por las migraciones 2/3: una modificación posterior de esos padres no puede invalidar la comprobación.
+
+El mismo incremento hace inmutable github_repositories.project_id desde la creación, incluso sin versiones o permisos, y admite volver a asignar el mismo valor. Las FK previas ya impedían mover repositorios con versiones, pero no los que solo tenían workflows/permisos. No se comprueban hijos antes de permitir el traslado: esa consulta podría competir con la inserción concurrente de permisos. La prohibición incondicional del traslado elimina esa carrera y conserva permisos activos, deshabilitados e historial; nombre y otros metadatos siguen siendo editables. A3 no define una operación de traslado de repositorios. No se reasignan ni eliminan recursos para aplicar esta protección.
+
 ## Tablas globales y entradas externas
 
 - `plans`: catálogo global, solo SELECT para la aplicación.
