@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Fase A5 en `feat/006-fase-a5`: 33 rutas REST empresariales para miembros, suscripciones simuladas, cuotas, proyectos/ambientes, versiones e incidentes; autorización transaccional con sesión/RBAC/RLS, último ADMIN, bloqueo común por organización, reservas internas idempotentes y Outbox atómico. Sexta migración incremental sin modificar las cinco anteriores, tipos compartidos, suite HTTP/PostgreSQL aislada, CI Node 24/26 ampliado y documentación en docs/fase_a5. Dashboard A2 y datos de desarrollo conservados; sin funcionalidades A6 ni integraciones externas.
+
 - Fase A4 en `feat/005-fase-a4`: registro transaccional de usuario/organización/ADMIN/suscripción, sesiones opacas con cookies y CSRF, login/logout, organizaciones autorizadas y RBAC por membresía. Broker SQL de identidad de mínimo privilegio mediante quinta migración incremental, invitaciones de un uso con plazas concurrentes, integración mínima de acceso/cuenta conservando mocks, controles HTTP, suites aisladas y documentación en docs/fase_a4. Recuperación y verificación por correo declaradas no disponibles; sin módulos A5 ni servicios externos.
 
 - Auditoría A3: migración incremental `202611290004_project_integrity` valida proyecto de incidentes/ejecuciones en INSERT y UPDATE y hace inmutable la asociación repositorio–proyecto. Conserva metadatos editables e historial, añade casos válidos/inválidos y mantiene intactas las migraciones anteriores.

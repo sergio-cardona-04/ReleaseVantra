@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import type { AuthConfig } from '../../config/auth.js';
 import { HttpError } from './errors.js';
@@ -22,7 +21,8 @@ import {
   randomToken,
   sessionCookie,
 } from './tokens.js';
-import { identityOf, requireCapability, setIdentity } from './rbac.js';
+import { identityOf, requireCapability } from './rbac.js';
+import { authenticate as authenticationMiddleware } from './authenticate.js';
 import { RateLimiter, requireCsrf } from './http-security.js';
 
 export function identityRouter(
@@ -33,17 +33,7 @@ export function identityRouter(
   const router = Router();
   const service = () => provided ?? getIdentityService();
   const csrf = requireCsrf(config);
-  const authenticate: RequestHandler = async (request, response, next) => {
-    const token = cookieValue(request, cookieNames(config).session);
-    if (!token) throw new HttpError(401, 'UNAUTHENTICATED', 'Inicia sesión para continuar.');
-    try {
-      setIdentity(request, { token, profile: await service().profile(token) });
-    } catch (error) {
-      if (error instanceof HttpError && error.status === 401) clearSession(response, config);
-      throw error;
-    }
-    next();
-  };
+  const authenticate = authenticationMiddleware(config, provided);
   router.use((request, response, next) => {
     if (config.production) {
       if (!request.secure)

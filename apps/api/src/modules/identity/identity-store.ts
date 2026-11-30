@@ -3,6 +3,12 @@ import { databaseError } from './errors.js';
 import { requireHttpDatabaseUrl } from '../../config/auth.js';
 
 const queries = {
+  businessMembers:
+    'SELECT identity.business_members($1,$2::uuid,$3::integer,$4::integer,$5::boolean) AS result',
+  businessMemberChange:
+    'SELECT identity.business_member_change($1,$2::uuid,$3,$4::membership_role) AS result',
+  businessSubscriptionChange:
+    'SELECT identity.business_subscription_change($1,$2,$3::plan_code,$4) AS result',
   profile: 'SELECT identity.profile($1) AS result',
   register: 'SELECT identity.register($1::jsonb,$2::jsonb,$3,$4) AS result',
   login: 'SELECT identity.login($1::uuid,$2,$3,$4) AS result',

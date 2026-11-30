@@ -23,32 +23,36 @@ El usuario entregó nuevamente el plan completo de 43 páginas el 2026-11-29. Se
 
 A3 quedó fusionada en main y A4 se desarrolla en feat/005-fase-a4 desde ese merge. Identidad real: registro completo atómico, sesiones opacas, cookies/CSRF, RBAC y organizaciones por membresía, invitaciones con cuota básica de usuarios y aislamiento HTTP + RLS. Se conserva el modelo de 26 tablas y las cuatro migraciones históricas; una quinta añade broker SQL y privilegios mínimos. Acceso y cuenta están conectados; dashboard y módulos empresariales siguen con mocks. No hay correo de recuperación/verificación, A5, GitHub operativo, workers ni AWS. Consultar [informe A4](fase_a4/a4-report.md) y [seguridad](fase_a4/architecture-security.md).
 
+## Actualización A5
+
+A4 está integrada en main mediante PR #3. A5 se desarrolla en feat/006-fase-a5 sobre 7befd06, con API real para miembros, suscripciones, cuotas, proyectos/ambientes, versiones e incidentes, seis migraciones y garantías de RBAC/RLS y concurrencia. Versiones requieren repositorio legítimo y permanecen PENDING hasta la futura verificación GitHub. La API empresarial existe; el dashboard conserva mocks hasta A10. Se interpreta el plan v1.1 solo para A5 y se aplica la política de downgrade conservadora del prompt específico. Consultar [informe A5](fase_a5/a5-report.md), [API](fase_a5/api.md) y [seguridad](fase_a5/architecture-security.md). No se desarrollan solicitudes/aprobaciones A6, GitHub A7/A8, publicación DynamoDB A9 ni AWS.
+
 ## Requisitos funcionales y no funcionales
 
 Actualización A2: identidad visual, landing, navegación y pantallas representativas se implementaron como prototipo, con datos ficticios en el cliente. El registro, los roles y los planes solo tienen comportamiento visual; no se adelantaron sus servicios. Consulta [la implementación A2](fase_a2/implementation.md) y [su informe de validación](fase_a2/a2-report.md).
 
 Implementados en A1: web introductoria, consulta de salud de API, contrato compartido, configuración local, errores básicos, cierre ordenado, herramientas de calidad, CI y documentación reproducible.
 
-Planificados: identidad/membresías, aislamiento multiempresa, cinco roles, gestión de proyectos/versiones, solicitudes/aprobaciones, ejecución GitHub real, suscripciones simuladas, cuotas, incidentes, auditoría y Release Intelligence. A3 implementó esquema/aislamiento SQL y A4 incorpora identidad y administración inicial de organizaciones; los módulos empresariales del dashboard continúan conceptuales.
+Planificados: identidad/membresías, aislamiento multiempresa, cinco roles, gestión de proyectos/versiones, solicitudes/aprobaciones, ejecución GitHub real, suscripciones simuladas, cuotas, incidentes, auditoría y Release Intelligence. A3 implementó esquema/aislamiento SQL, A4 identidad y administración inicial de organizaciones y A5 los servicios empresariales REST. Los módulos empresariales del dashboard conservan mocks hasta A10.
 
-A3 acredita integridad y aislamiento local SQL, privilegios separados y respaldo/restauración. A4 añade autorización de identidad del servidor e invitaciones concurrentes; HTTPS público, dominio empresarial completo y trazabilidad distribuida siguen pendientes. No se presume certificación de producción ni evidencias AWS.
+A3 acredita integridad y aislamiento local SQL, privilegios separados y respaldo/restauración. A4 añade identidad y A5 autorización empresarial, cuotas y Outbox transaccional; HTTPS público, solicitudes/pipelines y trazabilidad distribuida siguen pendientes. No se presume certificación de producción ni evidencias AWS.
 
 ## Fases y responsabilidades
 
-| Fase                        | Responsabilidad y estado                                                          |
-| --------------------------- | --------------------------------------------------------------------------------- |
-| A2                          | Completada: UX/UI, navegación y prototipo con mocks                               |
-| A3                          | Completada: PostgreSQL/Prisma, modelo, RLS, seed, pruebas y diseño DynamoDB       |
-| A4                          | Completada: autenticación, sesiones, organizaciones, invitaciones y RBAC local    |
-| A5                          | Miembros, suscripciones, cuotas, proyectos, versiones e incidentes                |
-| A6                          | Solicitudes, aprobaciones, snapshots y concurrencia                               |
-| A7                          | GitHub App, permisos e instalaciones/repositorios reales                          |
-| A8                          | Dispatch, webhooks, sincronización y conciliación                                 |
-| A9                          | Outbox, worker y auditoría DynamoDB                                               |
-| A10                         | Frontend empresarial conectado con la API                                         |
-| A11                         | Calidad funcional, seguridad y preparación del despliegue                         |
-| B1–B10                      | Evaluación económica, AWS, seguridad de infraestructura, publicación y evidencias |
-| Proyecto PaaS independiente | Elastic Beanstalk y ciclo v1 → v2 → v1                                            |
+| Fase                        | Responsabilidad y estado                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------- |
+| A2                          | Completada: UX/UI, navegación y prototipo con mocks                                                |
+| A3                          | Completada: PostgreSQL/Prisma, modelo, RLS, seed, pruebas y diseño DynamoDB                        |
+| A4                          | Completada: autenticación, sesiones, organizaciones, invitaciones y RBAC local                     |
+| A5                          | Implementada localmente: API de miembros, suscripciones, cuotas, proyectos, versiones e incidentes |
+| A6                          | Solicitudes, aprobaciones, snapshots y concurrencia                                                |
+| A7                          | GitHub App, permisos e instalaciones/repositorios reales                                           |
+| A8                          | Dispatch, webhooks, sincronización y conciliación                                                  |
+| A9                          | Outbox, worker y auditoría DynamoDB                                                                |
+| A10                         | Frontend empresarial conectado con la API                                                          |
+| A11                         | Calidad funcional, seguridad y preparación del despliegue                                          |
+| B1–B10                      | Evaluación económica, AWS, seguridad de infraestructura, publicación y evidencias                  |
+| Proyecto PaaS independiente | Elastic Beanstalk y ciclo v1 → v2 → v1                                                             |
 
 ## Trazabilidad docente planificada
 
