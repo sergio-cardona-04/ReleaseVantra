@@ -15,32 +15,36 @@ La revisión no encontró impedimentos para A1. El plan especifica cinco roles y
 
 El `/health` exigido por el profesor para la segunda aplicación pertenece al proyecto PaaS. Aquí se implementa `/api/health`, según el alcance SaaS A1. No hay conflicto entre rutas de aplicaciones distintas.
 
+## Actualización A3
+
+El usuario entregó nuevamente el plan completo de 43 páginas el 2026-11-29. Se extrajo el modelo v1.1 para implementar únicamente A3: PostgreSQL, Prisma, restricciones, roles/RLS, seed y pruebas. Sus instrucciones globales se tratan como referencia y no autorizan adelantar autenticación, GitHub, workers, AWS ni PaaS. El profesor no se reinterpreta ni se reemplaza; se conserva la revisión histórica A1. Fuente y decisiones en el [modelo A3](fase_a3/relational-model.md), resultados y límites en el [informe A3](fase_a3/a3-report.md).
+
 ## Requisitos funcionales y no funcionales
 
 Actualización A2: identidad visual, landing, navegación y pantallas representativas se implementaron como prototipo, con datos ficticios en el cliente. El registro, los roles y los planes solo tienen comportamiento visual; no se adelantaron sus servicios. Consulta [la implementación A2](fase_a2/implementation.md) y [su informe de validación](fase_a2/a2-report.md).
 
 Implementados en A1: web introductoria, consulta de salud de API, contrato compartido, configuración local, errores básicos, cierre ordenado, herramientas de calidad, CI y documentación reproducible.
 
-Planificados: identidad/membresías, aislamiento multiempresa, cinco roles, gestión de proyectos/versiones, solicitudes/aprobaciones, ejecución GitHub real, suscripciones simuladas, cuotas, incidentes, auditoría y Release Intelligence. Ninguna de estas capacidades está disponible todavía.
+Planificados: identidad/membresías, aislamiento multiempresa, cinco roles, gestión de proyectos/versiones, solicitudes/aprobaciones, ejecución GitHub real, suscripciones simuladas, cuotas, incidentes, auditoría y Release Intelligence. La interfaz sigue siendo conceptual; A3 ya implementa su esquema, aislamiento SQL y datos iniciales, sin operaciones empresariales HTTP.
 
-Requisitos transversales futuros: autorización del servidor, integridad y aislamiento por organización, HTTPS, validación de entradas, mínimo privilegio, persistencia transaccional, idempotencia, recuperación, trazabilidad sin secretos y viabilidad en infraestructura pequeña. En A1 se prepara la estructura; su implementación no se presume ni se certifica.
+A3 acredita integridad y aislamiento local SQL, privilegios separados y respaldo/restauración. Autorización del servidor, HTTPS público, reglas de dominio concurrentes y trazabilidad distribuida siguen pendientes. No se presume certificación de producción ni evidencias AWS.
 
 ## Fases y responsabilidades
 
-| Fase                        | Responsabilidad pendiente                                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------- |
-| A2                          | UX/UI, identidad visual, navegación, wireframes y componentes                             |
-| A3                          | Prisma/PostgreSQL, modelo, migraciones, datos ficticios, claves DynamoDB y Docker Compose |
-| A4                          | Autenticación, organizaciones, RBAC y aislamiento                                         |
-| A5                          | Miembros, suscripciones, cuotas, proyectos, versiones e incidentes                        |
-| A6                          | Solicitudes, aprobaciones, snapshots y concurrencia                                       |
-| A7                          | GitHub App, permisos e instalaciones/repositorios reales                                  |
-| A8                          | Dispatch, webhooks, sincronización y conciliación                                         |
-| A9                          | Outbox, worker y auditoría DynamoDB                                                       |
-| A10                         | Frontend empresarial conectado con la API                                                 |
-| A11                         | Calidad funcional, seguridad y preparación del despliegue                                 |
-| B1–B10                      | Evaluación económica, AWS, seguridad de infraestructura, publicación y evidencias         |
-| Proyecto PaaS independiente | Elastic Beanstalk y ciclo v1 → v2 → v1                                                    |
+| Fase                        | Responsabilidad y estado                                                          |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| A2                          | Completada: UX/UI, navegación y prototipo con mocks                               |
+| A3                          | Completada: PostgreSQL/Prisma, modelo, RLS, seed, pruebas y diseño DynamoDB       |
+| A4                          | Autenticación, organizaciones, RBAC y aislamiento                                 |
+| A5                          | Miembros, suscripciones, cuotas, proyectos, versiones e incidentes                |
+| A6                          | Solicitudes, aprobaciones, snapshots y concurrencia                               |
+| A7                          | GitHub App, permisos e instalaciones/repositorios reales                          |
+| A8                          | Dispatch, webhooks, sincronización y conciliación                                 |
+| A9                          | Outbox, worker y auditoría DynamoDB                                               |
+| A10                         | Frontend empresarial conectado con la API                                         |
+| A11                         | Calidad funcional, seguridad y preparación del despliegue                         |
+| B1–B10                      | Evaluación económica, AWS, seguridad de infraestructura, publicación y evidencias |
+| Proyecto PaaS independiente | Elastic Beanstalk y ciclo v1 → v2 → v1                                            |
 
 ## Trazabilidad docente planificada
 

@@ -1,0 +1,810 @@
+// Partial indexes, CHECKs, RLS and triggers are maintained in versioned SQL migrations.
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  moduleFormat    = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model approval_policies {
+  id                       String        @id @default(uuid()) @db.Uuid
+  organization_id          String        @db.Uuid
+  environment_id           String        @db.Uuid
+  required_approvals       Int
+  prevent_self_approval    Boolean
+  require_operator         Boolean
+  risk_threshold           Int?
+  block_high_risk          Boolean
+  is_active                Boolean
+  created_by_membership_id String        @db.Uuid
+  created_at               DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime      @default(now()) @db.Timestamptz(6)
+  memberships              memberships   @relation(fields: [organization_id, created_by_membership_id], references: [organization_id, id], onUpdate: Restrict, map: "approval_policies_organization_id_created_by_membership_id_fk")
+  environments             environments  @relation(fields: [organization_id, environment_id], references: [organization_id, id], onUpdate: Restrict, map: "approval_policies_organization_id_environment_id_fk")
+  organizations            organizations @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "approval_policies_organization_id_fk")
+
+  @@unique([organization_id, id])
+  @@index([organization_id, created_at], map: "approval_policies_org_created")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model approvals {
+  id                     String              @id @default(uuid()) @db.Uuid
+  organization_id        String              @db.Uuid
+  deployment_request_id  String              @db.Uuid
+  approver_membership_id String              @db.Uuid
+  decision               approval_decision
+  comment                String?
+  decided_at             DateTime            @db.Timestamptz(6)
+  memberships            memberships         @relation(fields: [organization_id, approver_membership_id], references: [organization_id, id], onUpdate: Restrict, map: "approvals_organization_id_approver_membership_id_fk")
+  deployment_requests    deployment_requests @relation(fields: [organization_id, deployment_request_id], references: [organization_id, id], onUpdate: Restrict, map: "approvals_organization_id_deployment_request_id_fk")
+  organizations          organizations       @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "approvals_organization_id_fk")
+
+  @@unique([deployment_request_id, approver_membership_id])
+  @@unique([organization_id, id])
+  @@index([organization_id, deployment_request_id], map: "approvals_org_request")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model deployment_requests {
+  id                          String               @id @default(uuid()) @db.Uuid
+  organization_id             String               @db.Uuid
+  project_id                  String               @db.Uuid
+  environment_id              String               @db.Uuid
+  version_id                  String               @db.Uuid
+  workflow_id                 String               @db.Uuid
+  requested_by_membership_id  String               @db.Uuid
+  request_number              Int
+  title                       String               @db.VarChar(200)
+  justification               String
+  target_commit_sha           String               @db.VarChar(64)
+  target_ref                  String               @db.VarChar(255)
+  required_approvals_snapshot Int
+  policy_snapshot             Json
+  status                      request_status
+  submitted_at                DateTime             @db.Timestamptz(6)
+  decided_at                  DateTime?            @db.Timestamptz(6)
+  created_at                  DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at                  DateTime             @default(now()) @db.Timestamptz(6)
+  approvals                   approvals[]
+  organizations               organizations        @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "deployment_requests_organization_id_fk")
+  projects                    projects             @relation(fields: [organization_id, project_id], references: [organization_id, id], onUpdate: Restrict, map: "deployment_requests_organization_id_project_id_fk")
+  versions                    versions             @relation(fields: [organization_id, project_id, version_id], references: [organization_id, project_id, id], onUpdate: Restrict, map: "deployment_requests_organization_id_project_id_version_id_fk")
+  github_workflows            github_workflows     @relation(fields: [organization_id, workflow_id], references: [organization_id, id], onUpdate: Restrict, map: "deployment_requests_organization_id_workflow_id_fk")
+  memberships                 memberships          @relation(fields: [organization_id, requested_by_membership_id], references: [organization_id, id], onUpdate: Restrict, map: "fk_49_deployment_requests")
+  environments                environments         @relation(fields: [organization_id, project_id, environment_id], references: [organization_id, project_id, id], onUpdate: Restrict, map: "fk_65_deployment_requests")
+  pipeline_executions         pipeline_executions[]
+  risk_assessments            risk_assessments[]
+
+  @@unique([organization_id, id])
+  @@unique([organization_id, request_number])
+  @@index([organization_id, created_at], map: "deployment_requests_org_created")
+  @@index([organization_id, status], map: "deployment_requests_org_status")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model environments {
+  id                               String                             @id @default(uuid()) @db.Uuid
+  organization_id                  String                             @db.Uuid
+  project_id                       String                             @db.Uuid
+  name                             String                             @db.VarChar(100)
+  code                             environment_code
+  github_environment_name          String?                            @db.VarChar(100)
+  is_active                        Boolean
+  created_at                       DateTime                           @default(now()) @db.Timestamptz(6)
+  updated_at                       DateTime                           @default(now()) @db.Timestamptz(6)
+  approval_policies                approval_policies[]
+  deployment_requests              deployment_requests[]
+  organizations                    organizations                      @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "environments_organization_id_fk")
+  projects                         projects                           @relation(fields: [organization_id, project_id], references: [organization_id, id], onUpdate: Restrict, map: "environments_organization_id_project_id_fk")
+  workflow_environment_permissions workflow_environment_permissions[]
+
+  @@unique([organization_id, id])
+  @@unique([organization_id, project_id, id])
+  @@unique([project_id, code])
+  @@index([organization_id, created_at], map: "environments_org_created")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model execution_quota_reservations {
+  id                    String              @id @default(uuid()) @db.Uuid
+  organization_id       String              @db.Uuid
+  monthly_usage_id      String              @db.Uuid
+  pipeline_execution_id String              @unique @db.Uuid
+  status                reservation_status
+  reserved_at           DateTime            @db.Timestamptz(6)
+  consumed_at           DateTime?           @db.Timestamptz(6)
+  released_at           DateTime?           @db.Timestamptz(6)
+  organizations         organizations       @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "execution_quota_reservations_organization_id_fk")
+  monthly_usage         monthly_usage       @relation(fields: [organization_id, monthly_usage_id], references: [organization_id, id], onUpdate: Restrict, map: "fk_32_execution_quota_reservations")
+  pipeline_executions   pipeline_executions @relation(fields: [organization_id, pipeline_execution_id], references: [organization_id, id], onUpdate: Restrict, map: "fk_33_execution_quota_reservations")
+
+  @@unique([organization_id, id])
+  @@index([organization_id, status], map: "execution_quota_reservations_org_status")
+  @@unique([organization_id, pipeline_execution_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model github_installations {
+  id                        String                      @id @default(uuid()) @db.Uuid
+  organization_id           String                      @db.Uuid
+  github_installation_id    BigInt                      @unique
+  github_account_id         BigInt
+  github_account_login      String                      @db.VarChar(255)
+  github_account_type       github_account_type
+  status                    installation_status
+  installed_at              DateTime                    @db.Timestamptz(6)
+  last_sync_at              DateTime?                   @db.Timestamptz(6)
+  suspended_at              DateTime?                   @db.Timestamptz(6)
+  created_at                DateTime                    @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime                    @default(now()) @db.Timestamptz(6)
+  organizations             organizations               @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "github_installations_organization_id_fk")
+  github_repositories       github_repositories[]
+  github_webhook_deliveries github_webhook_deliveries[]
+
+  @@unique([organization_id, id])
+  @@index([organization_id, created_at], map: "github_installations_org_created")
+  @@index([organization_id, status], map: "github_installations_org_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model github_repositories {
+  id                        String                      @id @default(uuid()) @db.Uuid
+  organization_id           String                      @db.Uuid
+  installation_id           String                      @db.Uuid
+  project_id                String                      @unique @db.Uuid
+  github_repository_id      BigInt                      @unique
+  owner_login               String                      @db.VarChar(255)
+  name                      String                      @db.VarChar(255)
+  full_name                 String                      @db.VarChar(512)
+  default_branch            String                      @db.VarChar(255)
+  visibility                repository_visibility
+  status                    repository_status
+  last_sync_at              DateTime?                   @db.Timestamptz(6)
+  created_at                DateTime                    @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime                    @default(now()) @db.Timestamptz(6)
+  organizations             organizations               @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "github_repositories_organization_id_fk")
+  github_installations      github_installations        @relation(fields: [organization_id, installation_id], references: [organization_id, id], onUpdate: Restrict, map: "github_repositories_organization_id_installation_id_fk")
+  projects                  projects                    @relation(fields: [organization_id, project_id], references: [organization_id, id], onUpdate: Restrict, map: "github_repositories_organization_id_project_id_fk")
+  github_webhook_deliveries github_webhook_deliveries[]
+  github_workflows          github_workflows[]
+  versions                  versions[]
+
+  @@unique([organization_id, id])
+  @@unique([organization_id, project_id, id])
+  @@index([organization_id, created_at], map: "github_repositories_org_created")
+  @@index([organization_id, status], map: "github_repositories_org_status")
+  @@unique([organization_id, project_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model github_webhook_deliveries {
+  id                   String                @id @default(uuid()) @db.Uuid
+  organization_id      String?               @db.Uuid
+  github_delivery_id   String                @unique @db.VarChar(100)
+  github_event         String                @db.VarChar(100)
+  github_action        String?               @db.VarChar(100)
+  installation_id      String?               @db.Uuid
+  repository_id        String?               @db.Uuid
+  payload_hash         String                @db.VarChar(64)
+  status               webhook_status
+  attempts             Int                   @default(0)
+  received_at          DateTime              @db.Timestamptz(6)
+  processed_at         DateTime?             @db.Timestamptz(6)
+  error_code           String?               @db.VarChar(100)
+  organizations        organizations?        @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "github_webhook_deliveries_organization_id_fk")
+  github_installations github_installations? @relation(fields: [organization_id, installation_id], references: [organization_id, id], onDelete: Restrict, onUpdate: Restrict, map: "github_webhook_deliveries_organization_id_installation_id_fk")
+  github_repositories  github_repositories?  @relation(fields: [organization_id, repository_id], references: [organization_id, id], onDelete: Restrict, onUpdate: Restrict, map: "github_webhook_deliveries_organization_id_repository_id_fk")
+  integration_jobs     integration_jobs[]
+
+  @@unique([organization_id, id])
+  @@index([organization_id, status], map: "github_webhook_deliveries_org_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model github_workflows {
+  id                               String                             @id @default(uuid()) @db.Uuid
+  organization_id                  String                             @db.Uuid
+  repository_id                    String                             @db.Uuid
+  github_workflow_id               BigInt
+  name                             String                             @db.VarChar(255)
+  file_path                        String                             @db.VarChar(512)
+  github_state                     String                             @db.VarChar(50)
+  supports_dispatch                Boolean
+  is_authorized                    Boolean
+  last_sync_at                     DateTime?                          @db.Timestamptz(6)
+  created_at                       DateTime                           @default(now()) @db.Timestamptz(6)
+  updated_at                       DateTime                           @default(now()) @db.Timestamptz(6)
+  deployment_requests              deployment_requests[]
+  organizations                    organizations                      @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "github_workflows_organization_id_fk")
+  github_repositories              github_repositories                @relation(fields: [organization_id, repository_id], references: [organization_id, id], onUpdate: Restrict, map: "github_workflows_organization_id_repository_id_fk")
+  workflow_environment_permissions workflow_environment_permissions[]
+
+  @@unique([organization_id, id])
+  @@unique([repository_id, github_workflow_id])
+  @@index([organization_id, created_at], map: "github_workflows_org_created")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model incidents {
+  id                                                                           String               @id @default(uuid()) @db.Uuid
+  organization_id                                                              String               @db.Uuid
+  project_id                                                                   String               @db.Uuid
+  pipeline_execution_id                                                        String?              @db.Uuid
+  title                                                                        String               @db.VarChar(200)
+  description                                                                  String
+  severity                                                                     risk_level
+  status                                                                       incident_status
+  assigned_to_membership_id                                                    String?              @db.Uuid
+  created_by_membership_id                                                     String               @db.Uuid
+  resolution_notes                                                             String?
+  resolved_at                                                                  DateTime?            @db.Timestamptz(6)
+  created_at                                                                   DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at                                                                   DateTime             @default(now()) @db.Timestamptz(6)
+  memberships_incidents_organization_id_assigned_to_membership_idTomemberships memberships?         @relation("incidents_organization_id_assigned_to_membership_idTomemberships", fields: [organization_id, assigned_to_membership_id], references: [organization_id, id], onUpdate: Restrict, map: "incidents_organization_id_assigned_to_membership_id_fk")
+  memberships_incidents_organization_id_created_by_membership_idTomemberships  memberships          @relation("incidents_organization_id_created_by_membership_idTomemberships", fields: [organization_id, created_by_membership_id], references: [organization_id, id], onUpdate: Restrict, map: "incidents_organization_id_created_by_membership_id_fk")
+  organizations                                                                organizations        @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "incidents_organization_id_fk")
+  pipeline_executions                                                          pipeline_executions? @relation(fields: [organization_id, pipeline_execution_id], references: [organization_id, id], onUpdate: Restrict, map: "incidents_organization_id_pipeline_execution_id_fk")
+  projects                                                                     projects             @relation(fields: [organization_id, project_id], references: [organization_id, id], onUpdate: Restrict, map: "incidents_organization_id_project_id_fk")
+
+  @@unique([organization_id, id])
+  @@index([organization_id, created_at], map: "incidents_org_created")
+  @@index([organization_id, status], map: "incidents_org_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model integration_jobs {
+  id                        String                     @id @default(uuid()) @db.Uuid
+  organization_id           String                     @db.Uuid
+  job_type                  job_type
+  related_execution_id      String?                    @db.Uuid
+  related_delivery_id       String?                    @db.Uuid
+  idempotency_key           String                     @db.Uuid
+  payload                   Json
+  status                    job_status
+  attempts                  Int                        @default(0)
+  next_retry_at             DateTime?                  @db.Timestamptz(6)
+  locked_until              DateTime?                  @db.Timestamptz(6)
+  last_error_code           String?                    @db.VarChar(100)
+  created_at                DateTime                   @default(now()) @db.Timestamptz(6)
+  completed_at              DateTime?                  @db.Timestamptz(6)
+  organizations             organizations              @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "integration_jobs_organization_id_fk")
+  github_webhook_deliveries github_webhook_deliveries? @relation(fields: [organization_id, related_delivery_id], references: [organization_id, id], onUpdate: Restrict, map: "integration_jobs_organization_id_related_delivery_id_fk")
+  pipeline_executions       pipeline_executions?       @relation(fields: [organization_id, related_execution_id], references: [organization_id, id], onUpdate: Restrict, map: "integration_jobs_organization_id_related_execution_id_fk")
+
+  @@unique([organization_id, id])
+  @@unique([organization_id, idempotency_key])
+  @@index([organization_id, created_at], map: "integration_jobs_org_created")
+  @@index([organization_id, status], map: "integration_jobs_org_status")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model memberships {
+  id                                                                         String                     @id @default(uuid()) @db.Uuid
+  organization_id                                                            String                     @db.Uuid
+  user_id                                                                    String                     @db.Uuid
+  role                                                                       membership_role
+  status                                                                     membership_status
+  joined_at                                                                  DateTime?                  @db.Timestamptz(6)
+  revoked_at                                                                 DateTime?                  @db.Timestamptz(6)
+  created_at                                                                 DateTime                   @default(now()) @db.Timestamptz(6)
+  updated_at                                                                 DateTime                   @default(now()) @db.Timestamptz(6)
+  approval_policies                                                          approval_policies[]
+  approvals                                                                  approvals[]
+  deployment_requests                                                        deployment_requests[]
+  incidents_incidents_organization_id_assigned_to_membership_idTomemberships incidents[]                @relation("incidents_organization_id_assigned_to_membership_idTomemberships")
+  incidents_incidents_organization_id_created_by_membership_idTomemberships  incidents[]                @relation("incidents_organization_id_created_by_membership_idTomemberships")
+  organizations                                                              organizations              @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "memberships_organization_id_fk")
+  users                                                                      users                      @relation(fields: [user_id], references: [id], onUpdate: Restrict, map: "memberships_user_id_fk")
+  organization_invitations                                                   organization_invitations[]
+  outbox_events                                                              outbox_events[]
+  pipeline_executions                                                        pipeline_executions[]
+  projects                                                                   projects[]
+  subscription_changes                                                       subscription_changes[]
+  versions                                                                   versions[]
+
+  @@unique([organization_id, id])
+  @@unique([organization_id, user_id])
+  @@index([organization_id, created_at], map: "memberships_org_created")
+  @@index([organization_id, status], map: "memberships_org_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model monthly_usage {
+  id                           String                         @id @default(uuid()) @db.Uuid
+  organization_id              String                         @db.Uuid
+  period_start_utc             DateTime                       @db.Date
+  consumed_executions          Int                            @default(0)
+  reserved_executions          Int                            @default(0)
+  last_execution_at            DateTime?                      @db.Timestamptz(6)
+  created_at                   DateTime                       @default(now()) @db.Timestamptz(6)
+  updated_at                   DateTime                       @default(now()) @db.Timestamptz(6)
+  execution_quota_reservations execution_quota_reservations[]
+  organizations                organizations                  @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "monthly_usage_organization_id_fk")
+
+  @@unique([organization_id, id])
+  @@unique([organization_id, period_start_utc])
+  @@index([organization_id, created_at], map: "monthly_usage_org_created")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model organization_invitations {
+  id                       String            @id @default(uuid()) @db.Uuid
+  organization_id          String            @db.Uuid
+  email                    String            @db.VarChar(255)
+  role                     membership_role
+  invited_by_membership_id String            @db.Uuid
+  invitation_token_hash    String            @unique
+  status                   invitation_status
+  expires_at               DateTime          @db.Timestamptz(6)
+  accepted_at              DateTime?         @db.Timestamptz(6)
+  created_at               DateTime          @default(now()) @db.Timestamptz(6)
+  memberships              memberships       @relation(fields: [organization_id, invited_by_membership_id], references: [organization_id, id], onUpdate: Restrict, map: "fk_26_organization_invitations")
+  organizations            organizations     @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "organization_invitations_organization_id_fk")
+
+  @@unique([organization_id, id])
+  @@index([organization_id, created_at], map: "organization_invitations_org_created")
+  @@index([organization_id, status], map: "organization_invitations_org_status")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model organizations {
+  id                               String                             @id @default(uuid()) @db.Uuid
+  slug                             String                             @unique @db.VarChar(80)
+  name                             String                             @db.VarChar(150)
+  description                      String?
+  industry                         String?                            @db.VarChar(100)
+  timezone                         String                             @db.VarChar(80)
+  status                           organization_status
+  created_at                       DateTime                           @default(now()) @db.Timestamptz(6)
+  updated_at                       DateTime                           @default(now()) @db.Timestamptz(6)
+  approval_policies                approval_policies[]
+  approvals                        approvals[]
+  deployment_requests              deployment_requests[]
+  environments                     environments[]
+  execution_quota_reservations     execution_quota_reservations[]
+  github_installations             github_installations[]
+  github_repositories              github_repositories[]
+  github_webhook_deliveries        github_webhook_deliveries[]
+  github_workflows                 github_workflows[]
+  incidents                        incidents[]
+  integration_jobs                 integration_jobs[]
+  memberships                      memberships[]
+  monthly_usage                    monthly_usage[]
+  organization_invitations         organization_invitations[]
+  outbox_events                    outbox_events[]
+  pipeline_executions              pipeline_executions[]
+  projects                         projects[]
+  risk_assessments                 risk_assessments[]
+  sessions                         sessions[]
+  subscription_changes             subscription_changes[]
+  subscriptions                    subscriptions?
+  versions                         versions[]
+  workflow_environment_permissions workflow_environment_permissions[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model outbox_events {
+  id                  String        @id @default(uuid()) @db.Uuid
+  organization_id     String        @db.Uuid
+  event_type          String        @db.VarChar(100)
+  resource_type       String        @db.VarChar(100)
+  resource_id         String        @db.Uuid
+  actor_user_id       String?       @db.Uuid
+  actor_membership_id String?       @db.Uuid
+  request_id          String?       @db.Uuid
+  payload             Json
+  status              outbox_status
+  attempts            Int           @default(0)
+  next_retry_at       DateTime?     @db.Timestamptz(6)
+  published_at        DateTime?     @db.Timestamptz(6)
+  created_at          DateTime      @default(now()) @db.Timestamptz(6)
+  users               users?        @relation(fields: [actor_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "outbox_events_actor_user_id_fk")
+  memberships         memberships?  @relation(fields: [organization_id, actor_membership_id], references: [organization_id, id], onUpdate: Restrict, map: "outbox_events_organization_id_actor_membership_id_fk")
+  organizations       organizations @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "outbox_events_organization_id_fk")
+
+  @@unique([organization_id, id])
+  @@index([organization_id, created_at], map: "outbox_events_org_created")
+  @@index([organization_id, status], map: "outbox_events_org_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model pipeline_executions {
+  id                           String                        @id @default(uuid()) @db.Uuid
+  organization_id              String                        @db.Uuid
+  deployment_request_id        String                        @db.Uuid
+  initiated_by_membership_id   String                        @db.Uuid
+  attempt_number               Int
+  idempotency_key              String                        @db.Uuid
+  dispatch_correlation_id      String                        @unique @db.Uuid
+  github_run_id                BigInt?                       @unique
+  github_run_attempt           Int?
+  github_run_url               String?
+  status                       execution_status
+  conclusion                   String?                       @db.VarChar(50)
+  error_code                   String?                       @db.VarChar(100)
+  requested_at                 DateTime                      @db.Timestamptz(6)
+  started_at                   DateTime?                     @db.Timestamptz(6)
+  completed_at                 DateTime?                     @db.Timestamptz(6)
+  last_sync_at                 DateTime?                     @db.Timestamptz(6)
+  execution_quota_reservations execution_quota_reservations?
+  incidents                    incidents[]
+  integration_jobs             integration_jobs[]
+  memberships                  memberships                   @relation(fields: [organization_id, initiated_by_membership_id], references: [organization_id, id], onUpdate: Restrict, map: "fk_53_pipeline_executions")
+  deployment_requests          deployment_requests           @relation(fields: [organization_id, deployment_request_id], references: [organization_id, id], onUpdate: Restrict, map: "pipeline_executions_organization_id_deployment_request_id_fk")
+  organizations                organizations                 @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "pipeline_executions_organization_id_fk")
+
+  @@unique([deployment_request_id, attempt_number])
+  @@unique([organization_id, id])
+  @@unique([organization_id, idempotency_key])
+  @@index([organization_id, requested_at], map: "pipeline_executions_org_requested")
+  @@index([organization_id, status], map: "pipeline_executions_org_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model plans {
+  id                                                                String                 @id @default(uuid()) @db.Uuid
+  code                                                              plan_code              @unique
+  name                                                              String                 @db.VarChar(80)
+  description                                                       String
+  price_usd_cents                                                   Int
+  max_users                                                         Int?
+  max_projects                                                      Int?
+  max_repositories                                                  Int?
+  max_monthly_executions                                            Int?
+  advanced_analytics                                                Boolean
+  report_exports                                                    Boolean
+  risk_intelligence                                                 Boolean
+  automated_risk_policies                                           Boolean
+  is_active                                                         Boolean
+  created_at                                                        DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at                                                        DateTime               @default(now()) @db.Timestamptz(6)
+  subscription_changes_subscription_changes_new_plan_idToplans      subscription_changes[] @relation("subscription_changes_new_plan_idToplans")
+  subscription_changes_subscription_changes_previous_plan_idToplans subscription_changes[] @relation("subscription_changes_previous_plan_idToplans")
+  subscriptions                                                     subscriptions[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model projects {
+  id                        String                @id @default(uuid()) @db.Uuid
+  organization_id           String                @db.Uuid
+  name                      String                @db.VarChar(150)
+  slug                      String                @db.VarChar(100)
+  description               String?
+  technology                String?               @db.VarChar(100)
+  responsible_membership_id String?               @db.Uuid
+  status                    project_status
+  created_at                DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime              @default(now()) @db.Timestamptz(6)
+  deployment_requests       deployment_requests[]
+  environments              environments[]
+  github_repositories       github_repositories?
+  incidents                 incidents[]
+  organizations             organizations         @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "projects_organization_id_fk")
+  memberships               memberships?          @relation(fields: [organization_id, responsible_membership_id], references: [organization_id, id], onUpdate: Restrict, map: "projects_organization_id_responsible_membership_id_fk")
+  versions                  versions[]
+
+  @@unique([organization_id, id])
+  @@unique([organization_id, slug])
+  @@index([organization_id, created_at], map: "projects_org_created")
+  @@index([organization_id, status], map: "projects_org_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model risk_assessments {
+  id                    String              @id @default(uuid()) @db.Uuid
+  organization_id       String              @db.Uuid
+  deployment_request_id String              @db.Uuid
+  score                 Int
+  risk_level            risk_level
+  factors               Json
+  algorithm_version     String              @db.VarChar(30)
+  recommendation        String
+  policy_action         policy_action
+  evaluated_at          DateTime            @db.Timestamptz(6)
+  deployment_requests   deployment_requests @relation(fields: [organization_id, deployment_request_id], references: [organization_id, id], onUpdate: Restrict, map: "risk_assessments_organization_id_deployment_request_id_fk")
+  organizations         organizations       @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "risk_assessments_organization_id_fk")
+
+  @@unique([organization_id, id])
+}
+
+model sessions {
+  id                     String         @id @default(uuid()) @db.Uuid
+  user_id                String         @db.Uuid
+  session_token_hash     String         @unique @db.VarChar(255)
+  active_organization_id String?        @db.Uuid
+  expires_at             DateTime       @db.Timestamptz(6)
+  last_seen_at           DateTime       @db.Timestamptz(6)
+  revoked_at             DateTime?      @db.Timestamptz(6)
+  created_at             DateTime       @default(now()) @db.Timestamptz(6)
+  organizations          organizations? @relation(fields: [active_organization_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "sessions_active_organization_id_fk")
+  users                  users          @relation(fields: [user_id], references: [id], onUpdate: Restrict, map: "sessions_user_id_fk")
+
+  @@index([user_id, expires_at], map: "sessions_expiry")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model subscription_changes {
+  id                                                 String                   @id @default(uuid()) @db.Uuid
+  organization_id                                    String                   @db.Uuid
+  subscription_id                                    String                   @db.Uuid
+  previous_plan_id                                   String?                  @db.Uuid
+  new_plan_id                                        String                   @db.Uuid
+  change_type                                        subscription_change_type
+  changed_by_membership_id                           String                   @db.Uuid
+  reason                                             String?
+  changed_at                                         DateTime                 @db.Timestamptz(6)
+  memberships                                        memberships              @relation(fields: [organization_id, changed_by_membership_id], references: [organization_id, id], onUpdate: Restrict, map: "fk_31_subscription_changes")
+  plans_subscription_changes_new_plan_idToplans      plans                    @relation("subscription_changes_new_plan_idToplans", fields: [new_plan_id], references: [id], onUpdate: Restrict, map: "subscription_changes_new_plan_id_fk")
+  organizations                                      organizations            @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "subscription_changes_organization_id_fk")
+  subscriptions                                      subscriptions            @relation(fields: [organization_id, subscription_id], references: [organization_id, id], onUpdate: Restrict, map: "subscription_changes_organization_id_subscription_id_fk")
+  plans_subscription_changes_previous_plan_idToplans plans?                   @relation("subscription_changes_previous_plan_idToplans", fields: [previous_plan_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "subscription_changes_previous_plan_id_fk")
+
+  @@unique([organization_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model subscriptions {
+  id                   String                 @id @default(uuid()) @db.Uuid
+  organization_id      String                 @unique @db.Uuid
+  plan_id              String                 @db.Uuid
+  status               subscription_status
+  started_at           DateTime               @db.Timestamptz(6)
+  current_period_start DateTime               @db.Timestamptz(6)
+  current_period_end   DateTime               @db.Timestamptz(6)
+  suspended_at         DateTime?              @db.Timestamptz(6)
+  created_at           DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime               @default(now()) @db.Timestamptz(6)
+  subscription_changes subscription_changes[]
+  organizations        organizations          @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "subscriptions_organization_id_fk")
+  plans                plans                  @relation(fields: [plan_id], references: [id], onUpdate: Restrict, map: "subscriptions_plan_id_fk")
+
+  @@unique([organization_id, id])
+  @@index([organization_id, created_at], map: "subscriptions_org_created")
+  @@index([organization_id, status], map: "subscriptions_org_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model users {
+  id                String          @id @default(uuid()) @db.Uuid
+  first_name        String          @db.VarChar(100)
+  last_name         String          @db.VarChar(150)
+  email             String          @unique @db.VarChar(255)
+  password_hash     String
+  status            user_status
+  email_verified_at DateTime?       @db.Timestamptz(6)
+  last_login_at     DateTime?       @db.Timestamptz(6)
+  created_at        DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime        @default(now()) @db.Timestamptz(6)
+  memberships       memberships[]
+  outbox_events     outbox_events[]
+  sessions          sessions[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model versions {
+  id                       String                @id @default(uuid()) @db.Uuid
+  organization_id          String                @db.Uuid
+  project_id               String                @db.Uuid
+  repository_id            String                @db.Uuid
+  version_label            String                @db.VarChar(50)
+  commit_sha               String                @db.VarChar(64)
+  source_ref               String                @db.VarChar(255)
+  release_notes            String?
+  verification_status      verification_status
+  created_by_membership_id String                @db.Uuid
+  created_at               DateTime              @default(now()) @db.Timestamptz(6)
+  deployment_requests      deployment_requests[]
+  memberships              memberships           @relation(fields: [organization_id, created_by_membership_id], references: [organization_id, id], onUpdate: Restrict, map: "versions_organization_id_created_by_membership_id_fk")
+  organizations            organizations         @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "versions_organization_id_fk")
+  projects                 projects              @relation(fields: [organization_id, project_id], references: [organization_id, id], onUpdate: Restrict, map: "versions_organization_id_project_id_fk")
+  github_repositories      github_repositories   @relation(fields: [organization_id, project_id, repository_id], references: [organization_id, project_id, id], onUpdate: Restrict, map: "versions_organization_id_project_id_repository_id_fk")
+
+  @@unique([organization_id, id])
+  @@unique([organization_id, project_id, id])
+  @@unique([project_id, version_label])
+  @@index([organization_id, created_at], map: "versions_org_created")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model workflow_environment_permissions {
+  id               String           @id @default(uuid()) @db.Uuid
+  organization_id  String           @db.Uuid
+  workflow_id      String           @db.Uuid
+  environment_id   String           @db.Uuid
+  is_enabled       Boolean
+  created_at       DateTime         @default(now()) @db.Timestamptz(6)
+  environments     environments     @relation(fields: [organization_id, environment_id], references: [organization_id, id], onUpdate: Restrict, map: "fk_44_workflow_environment_permissions")
+  organizations    organizations    @relation(fields: [organization_id], references: [id], onUpdate: Restrict, map: "workflow_environment_permissions_organization_id_fk")
+  github_workflows github_workflows @relation(fields: [organization_id, workflow_id], references: [organization_id, id], onUpdate: Restrict, map: "workflow_environment_permissions_organization_id_workflow_id_fk")
+
+  @@unique([organization_id, id])
+  @@unique([workflow_id, environment_id])
+  @@index([organization_id, created_at], map: "workflow_environment_permissions_org_created")
+}
+
+enum approval_decision {
+  APPROVED
+  REJECTED
+}
+
+enum environment_code {
+  DEVELOPMENT
+  STAGING
+  PRODUCTION
+}
+
+enum execution_status {
+  REQUESTED
+  DISPATCHING
+  QUEUED
+  IN_PROGRESS
+  COMPLETED
+  DISPATCH_ERROR
+  UNKNOWN
+}
+
+enum github_account_type {
+  USER
+  ORGANIZATION
+}
+
+enum incident_status {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  CLOSED
+}
+
+enum installation_status {
+  ACTIVE
+  SUSPENDED
+  REMOVED
+}
+
+enum invitation_status {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum job_status {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  UNKNOWN
+}
+
+enum job_type {
+  GITHUB_DISPATCH
+  GITHUB_RECONCILE
+  WEBHOOK_PROCESS
+}
+
+enum membership_role {
+  ADMIN
+  DEVELOPER
+  APPROVER
+  OPERATOR
+  AUDITOR
+}
+
+enum membership_status {
+  ACTIVE
+  INVITED
+  REVOKED
+}
+
+enum organization_status {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum outbox_status {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+enum plan_code {
+  TEAM
+  BUSINESS
+  ENTERPRISE
+}
+
+enum policy_action {
+  ALLOW
+  WARN
+  BLOCK
+}
+
+enum project_status {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum repository_status {
+  ACTIVE
+  INACCESSIBLE
+  UNLINKED
+}
+
+enum repository_visibility {
+  PUBLIC
+  PRIVATE
+  INTERNAL
+}
+
+enum request_status {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum reservation_status {
+  RESERVED
+  CONSUMED
+  RELEASED
+}
+
+enum risk_level {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum subscription_change_type {
+  UPGRADE
+  DOWNGRADE
+  SUSPEND
+  REACTIVATE
+}
+
+enum subscription_status {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
+enum user_status {
+  ACTIVE
+  SUSPENDED
+  DISABLED
+}
+
+enum verification_status {
+  PENDING
+  VERIFIED
+  INVALID
+}
+
+enum webhook_status {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
+}

@@ -21,11 +21,11 @@
 | `apps/web/.env` | `WEB_PORT`            | `5173`                  | Puerto de desarrollo Vite                         |
 | `apps/web/.env` | `API_PROXY_TARGET`    | `http://127.0.0.1:3000` | Destino HTTP(S) del proxy local, sin credenciales |
 
-Los procesos iniciados con npm workspaces usan el directorio de su workspace. La API carga `.env` con `node --env-file-if-exists=.env`; valores del entorno del proceso prevalecen sobre el archivo. Vite utiliza sus archivos `.env`, `.env.local` y de modo correspondientes; las variables del proceso también prevalecen. No se usa `.env` en la raíz. Reinicia al cambiar configuración.
+Los procesos iniciados con npm workspaces usan el directorio de su workspace. La API carga `.env` con `node --env-file-if-exists=.env`; valores del entorno del proceso prevalecen sobre el archivo. Vite utiliza sus archivos `.env`, `.env.local` y de modo correspondientes; las variables del proceso también prevalecen. El `.env` raíz se reserva a persistencia local A3 (Compose, scripts y Prisma), se genera con `npm run db:init` y no se comparte automáticamente con API/web. Reinicia al cambiar configuración. Consulta [el entorno de persistencia A3](fase_a3/local-environment.md).
 
 Los ejemplos pueden versionarse. `.env` y variantes reales, llaves y certificados quedan ignorados. Las variables `VITE_*` se incorporan al código del navegador: solo pueden contener información pública. Configurar una variable en el servidor de una web ya compilada no modifica su bundle; el proxy es configuración de Vite local, no una integración de producción.
 
-npm 11.19.1 controla los scripts de instalación mediante `allowScripts`. Solo se autorizó `esbuild@0.28.2` (verificación de su binario) en el `package.json` del proyecto; no se modificó la configuración global. Si una actualización cambia esa versión, revisa sus scripts y el cambio de autorización junto con el lockfile.
+npm 11.19.1 controla los scripts de instalación mediante `allowScripts`. Se autorizan `esbuild@0.28.2` (verificación de binario) y `prisma@7.10.1`, `@prisma/engines@7.10.1`, `@prisma/client@7.10.1` (herramientas y generación ORM) en el `package.json` del proyecto; no se modificó la configuración global. Si una actualización cambia esa versión, revisa sus scripts y el cambio de autorización junto con el lockfile.
 
 Si 3000 o 5173 están ocupados, identifica y detén tu proceso o configura otros puertos. Vite usa `strictPort` para evitar cambios silenciosos de URL. Las pruebas E2E usan 3000 y 5173 deliberadamente y no reutilizan servidores existentes.
 
@@ -41,6 +41,7 @@ Si 3000 o 5173 están ocupados, identifica y detén tu proceso o configura otros
 - Playwright: `tests/e2e/*.spec.ts`. Comprueba HTTP real a través de Vite y el estado de React, fallo recuperable y rechazo de respuesta inesperada. Arranca y limpia los servidores de prueba. Reportes/trazas quedan ignorados.
 - `npm run check` es la puerta local/CI para formato, lint, tipos, pruebas de API y compilación. Ejecuta E2E aparte con `npm run test:e2e` tras instalar Chromium.
 - Cambios de API deben mantener respuestas JSON y no exponer stack traces. La configuración inválida muestra nombres de variables, sin valores. La validación Zod de entradas de negocio se añadirá con sus módulos; no hay formularios de negocio en A1.
+- A3 añade `npm run db:test`: PostgreSQL real, migraciones desde cero y fixtures en una base temporal exclusiva; requiere `db:up`, `db:prepare` y `db:generate`. Consulte [operación A3](fase_a3/local-environment.md) y [seguridad](fase_a3/security.md). `npm test` conserva pruebas sin base y valida el ejemplo de diseño DynamoDB.
 - No afirmar que salud equivale a que las integraciones o los controles de seguridad funcionan. Son verificaciones distintas y corresponden a fases posteriores.
 
 ## Git y registro de cambios

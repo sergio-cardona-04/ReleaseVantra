@@ -2,9 +2,25 @@
 
 Plataforma SaaS B2B multiempresa para gestionar versiones, aprobaciones y ejecuciones controladas de GitHub Actions. El objetivo final es que Astera Digital y FaroWare Systems operen desde una misma URL, con datos aislados, cinco roles y trazabilidad por organización.
 
-**Estado actual: Fase A2 — diseño UX/UI y navegación.** Incluye landing oscura con los tres componentes React Bits suministrados, formularios conceptuales y un prototipo empresarial navegable con datos ficticios de Astera Digital y FaroWare Systems. La API de salud, los contratos y las herramientas de A1 se conservan. Autenticación, persistencia, permisos reales e integración GitHub siguen pendientes.
+**Estado actual: Fase A3 — persistencia local operativa; interfaz A2 conservada.** Incluye landing oscura con los tres componentes React Bits suministrados, formularios conceptuales y un prototipo empresarial navegable con datos ficticios de Astera Digital y FaroWare Systems. La API de salud, los contratos y las herramientas de A1 se conservan. Autenticación, autorización empresarial HTTP e integración GitHub siguen pendientes.
 
 La landing está en `/`; entra por **«Explorar demostración»** desde `/login` o visita `/app`. En la demostración puedes cambiar organización, rol y plan visual. Los formularios no guardan información ni crean cuentas. Las acciones empresariales abren vistas conceptuales.
+
+**A3 implementada:** PostgreSQL local en Compose `releasevantra`, Prisma, 26 tablas, cuatro migraciones, RLS y seed idempotente. El prototipo sigue usando mocks. Consulta el [informe A3](docs/fase_a3/a3-report.md), el [modelo](docs/fase_a3/relational-model.md) y los [comandos de administración](docs/fase_a3/local-environment.md).
+
+Para preparar persistencia desde cero, después de `npm ci`:
+
+```bash
+npm run db:init
+npm run db:up
+npm run db:prepare
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run db:test
+```
+
+Docker requiere motor Linux; PostgreSQL escucha en `127.0.0.1:55432`. Si ya existe `.env`, omite `db:init`. Contraseñas generadas localmente, nunca versionadas.
 
 ## Requisitos
 
@@ -58,16 +74,16 @@ Para comprobar los artefactos compilados, ejecuta `npm run build`, después `npm
 
 ## Stack
 
-| Área            | Preparado en A1 y A2                                                | Reservado para después                            |
+| Área            | Preparado en A1–A3                                                  | Reservado para después                            |
 | --------------- | ------------------------------------------------------------------- | ------------------------------------------------- |
 | Monorepositorio | npm workspaces + TypeScript estricto                                | —                                                 |
 | Frontend        | React 19, Vite 8, Tailwind CSS 4, Router, Radix, shadcn/ui y Lucide | Conexión empresarial con APIs en A10              |
 | Backend         | Node.js, Express 5, REST, Zod 4 para configuración                  | Servicios de negocio y validación de sus entradas |
 | Contratos       | `@releasevantra/shared`                                             | Entidades y esquemas de negocio                   |
 | Calidad         | ESLint 10, Prettier 3, Vitest 5, Supertest 7, Playwright            | Pruebas empresariales y seguridad                 |
-| Persistencia    | Ninguna                                                             | Prisma, PostgreSQL, DynamoDB, Outbox y jobs       |
+| Persistencia    | PostgreSQL 17.12, Prisma 7.10.1, RLS, Outbox/jobs modelados         | Publicación DynamoDB y workers                    |
 | Integraciones   | Ninguna                                                             | GitHub App + Octokit y webhooks                   |
-| Infraestructura | CI de verificación                                                  | Docker Compose en A3; AWS en tarea B              |
+| Infraestructura | Compose local y CI de verificación/persistencia                     | AWS en tarea B                                    |
 
 TypeScript está fijado en **6.0.3** por compatibilidad con `typescript-eslint` 8.74.0; las versiones exactas están en los manifiestos y `package-lock.json`.
 
@@ -77,7 +93,11 @@ TypeScript está fijado en **6.0.3** por compatibilidad con `typescript-eslint` 
 ReleaseVantra/
 ├── apps/
 │   ├── api/
+│   │   ├── prisma/             # Modelo, migraciones y seed A3
+│   │   ├── scripts/            # Roles, migraciones y pruebas aisladas
+│   │   ├── prisma.config.ts
 │   │   ├── src/
+│   │   │   ├── infrastructure/database/ # Cliente y contexto RLS
 │   │   │   ├── config/          # Validación del entorno
 │   │   │   ├── middleware/      # Errores HTTP y rutas inexistentes
 │   │   │   ├── modules/health/  # Router y controlador de salud
@@ -99,10 +119,13 @@ ReleaseVantra/
 ├── docs/                       # Documentos generales y carpetas por fase
 │   ├── fase_a1/                # Arquitectura inicial e informe A1
 │   ├── fase_a2/                # Acuerdo, implementación y evidencia A2
+│   ├── fase_a3/                # Modelo, seguridad, operación, DynamoDB e informe A3
 │   ├── development.md          # Convenciones generales
 │   └── requirements.md         # Requisitos y alcance de todas las fases
 ├── scripts/                    # Notificación Windows solicitada
 ├── .github/workflows/ci.yml    # Verificaciones, sin despliegues
+├── compose.yaml               # Proyecto único releasevantra, PostgreSQL
+├── .env.example               # Variables de persistencia, sin secretos
 ├── package.json
 ├── package-lock.json
 └── tsconfig*.json
@@ -118,13 +141,16 @@ El backend es un monolito modular. La web presenta información y consulta la AP
 - [Informe de implementación y verificaciones A1](docs/fase_a1/a1-report.md).
 - [Diseño, componentes y rutas A2](docs/fase_a2/implementation.md).
 - [Informe de implementación y verificaciones A2](docs/fase_a2/a2-report.md).
+- [Informe, pruebas y limitaciones A3](docs/fase_a3/a3-report.md).
+- [Seguridad PostgreSQL y RLS](docs/fase_a3/security.md).
+- [Diseño DynamoDB, sin AWS operativo](docs/fase_a3/dynamodb-design.md).
 - [Avisos de terceros](docs/third-party-notices.md).
 - [Registro de cambios](CHANGELOG.md).
 
 Los documentos de cada fase se guardan en `docs/fase_<letra><numero>/`, por ejemplo, `docs/fase_a1/` o `docs/fase_b1/`. Los documentos generales o independientes de una fase se guardan directamente en `docs/`. Esta convención se aplica también a la documentación futura.
 
-A2 incorpora UX/UI, navegación, shadcn/ui, Radix y Lucide sobre la base React/Tailwind y el alias `@/`. A3 incorporará el modelo de datos y contenedores cuando se autorice. Autenticación/RBAC, negocio, GitHub, auditoría y la infraestructura AWS se implementarán en sus fases autorizadas. La aplicación PaaS será un proyecto independiente.
+A2 incorpora UX/UI, navegación, shadcn/ui, Radix y Lucide sobre la base React/Tailwind y el alias `@/`. A3 incorpora modelo relacional y contenedores locales. A4 desarrollará autenticación, organizaciones y RBAC con esta base, cuando se autorice. Autenticación/RBAC, negocio, GitHub, auditoría y la infraestructura AWS se implementarán en sus fases autorizadas. La aplicación PaaS será un proyecto independiente.
 
-El workflow de CI comprueba instalación, formato, lint, tipos, pruebas y compilación en Node 24 y 26. No despliega, no usa secretos y es independiente de los workflows futuros de clientes. Su ejecución remota requiere publicar el repositorio por una acción posterior del propietario.
+El workflow de CI comprueba instalación, formato, lint, tipos, pruebas, compilación y persistencia PostgreSQL aislada en Node 24 y 26. No despliega, genera credenciales efímeras locales y es independiente de los workflows futuros de clientes. Su ejecución remota requiere publicar el repositorio por una acción posterior del propietario.
 
 La notificación de finalización solicitada usa una ventana de Windows y se puede repetir con `powershell.exe -NoProfile -STA -File scripts/notify-completion.ps1`. No se instala una tarea programada ni se cambia la configuración del sistema.

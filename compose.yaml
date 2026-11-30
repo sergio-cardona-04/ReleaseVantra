@@ -1,0 +1,35 @@
+name: releasevantra
+
+services:
+  postgres:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    shm_size: 128mb
+    environment:
+      POSTGRES_DB: releasevantra
+      POSTGRES_USER: releasevantra_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta npm run db:init o configura POSTGRES_PASSWORD en .env}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-55432}:5432'
+    command: ['postgres', '-c', 'shared_buffers=64MB', '-c', 'max_connections=40']
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - default
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  postgres_data:
+
+networks:
+  default:
