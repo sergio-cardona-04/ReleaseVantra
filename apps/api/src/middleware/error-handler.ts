@@ -1,4 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
+import { ZodError } from 'zod';
+import { HttpError } from '../modules/identity/errors.js';
 
 export const notFound: RequestHandler = (_request, response) => {
   response.status(404).json({
@@ -9,6 +11,37 @@ export const notFound: RequestHandler = (_request, response) => {
 export const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
   if (response.headersSent) {
     next(error);
+    return;
+  }
+
+  if (error instanceof HttpError) {
+    if (error.status === 429) response.set('Retry-After', '60');
+    response.status(error.status).json({ error: { code: error.code, message: error.message } });
+    return;
+  }
+  if (error instanceof ZodError) {
+    response.status(422).json({
+      error: {
+        code: 'INVALID_INPUT',
+        message: 'Revisa los campos indicados.',
+        fields: [...new Set(error.issues.map((issue) => issue.path.join('.')))],
+      },
+    });
+    return;
+  }
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'type' in error &&
+    ['entity.parse.failed', 'entity.too.large'].includes(String(error.type))
+  ) {
+    const tooLarge = error.type === 'entity.too.large';
+    response.status(tooLarge ? 413 : 400).json({
+      error: {
+        code: tooLarge ? 'BODY_TOO_LARGE' : 'INVALID_JSON',
+        message: 'El cuerpo de la solicitud no es válido.',
+      },
+    });
     return;
   }
 

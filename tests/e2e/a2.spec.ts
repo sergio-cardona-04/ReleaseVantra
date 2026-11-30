@@ -163,7 +163,9 @@ test('Enterprise muestra riesgo fijo y Team respeta cuota de miembros', async ({
   await expect(page.getByRole('button', { name: 'Ver invitación conceptual' })).toBeDisabled();
 });
 
-test('registro accesible sin persistencia ni peticiones de negocio', async ({ page }) => {
+test('registro accesible conserva validación y solo confirma el alta al completar organización y plan', async ({
+  page,
+}) => {
   const mutations: string[] = [];
   page.on('request', (r) => {
     if (r.method() !== 'GET') mutations.push(r.url());
@@ -173,36 +175,40 @@ test('registro accesible sin persistencia ni peticiones de negocio', async ({ pa
   await expect(page.getByLabel('Nombre', { exact: true })).toHaveAttribute('aria-invalid', 'true');
   await page.getByLabel('Nombre', { exact: true }).fill('Persona');
   await page.getByLabel('Apellidos', { exact: true }).fill('De prueba');
-  await page.getByLabel('Correo electrónico', { exact: true }).fill('demo@example.test');
+  const stamp = Date.now();
+  await page.getByLabel('Correo electrónico', { exact: true }).fill(`demo-${stamp}@example.test`);
   await page.getByLabel('Contraseña', { exact: true }).fill('prueba-segura-123');
   await page.getByLabel('Confirmar contraseña', { exact: true }).fill('diferente');
   await page.getByRole('button', { name: 'Continuar a organización' }).click();
   await expect(page.getByText('Las contraseñas deben coincidir.')).toBeVisible();
   await page.getByLabel('Confirmar contraseña', { exact: true }).fill('prueba-segura-123');
   await page.getByRole('button', { name: 'Continuar a organización' }).click();
-  await page.getByLabel('Nombre de la empresa').fill('Equipo Visual');
-  await expect(page.getByLabel('Slug de la organización')).toHaveValue('equipo-visual');
+  await page.getByLabel('Nombre de la empresa').fill(`Equipo Visual ${stamp}`);
+  await expect(page.getByLabel('Slug de la organización')).toHaveValue(`equipo-visual-${stamp}`);
+  expect(mutations).toEqual([]);
   await page.getByRole('button', { name: 'Continuar a planes' }).click();
-  await page.getByRole('button', { name: 'Ver confirmación conceptual' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Vista de confirmación conceptual' }),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Crear cuenta y organización' }).click();
+  await expect(page.getByRole('heading', { name: 'Cuenta y organización creadas' })).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(
     'prueba-segura',
   );
-  expect(mutations).toEqual([]);
+  expect(mutations).toHaveLength(1);
+  expect(mutations[0]).toContain('/api/auth/register');
 });
 
-test('login muestra contraseña, carga y limitación explícita', async ({ page }) => {
+test('login conserva contraseña visible, estado de envío y errores reales', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Correo electrónico').fill('demo@example.test');
   await page.getByLabel('Contraseña', { exact: true }).fill('clave-de-prueba');
   await page.getByRole('button', { name: 'Mostrar contraseña', exact: true }).click();
   await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute('type', 'text');
-  await page.getByRole('button', { name: 'Revisar inicio de sesión' }).click();
-  await expect(page.getByRole('button', { name: 'Mostrando estado de carga…' })).toBeDisabled();
-  await expect(page.getByRole('status')).toContainText('Inicio de sesión no disponible en A2.');
-  await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue('');
+  await page.route('**/api/auth/login', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Procesando…' })).toBeDisabled();
+  await expect(page.getByRole('alert')).toContainText('Correo o contraseña incorrectos.');
 });
 
 test('movimiento reducido y ausencia de WebGL conservan contenido', async ({ page }) => {

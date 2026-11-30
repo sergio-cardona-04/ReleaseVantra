@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { NavLink, Outlet, Link } from 'react-router-dom';
+import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { usePublicHeader } from '@/hooks/use-public-header';
@@ -14,6 +14,11 @@ const publicLinks = [
 ];
 
 export function PublicLayout() {
+  const { pathname } = useLocation();
+  const identityPage =
+    ['/login', '/register', '/register/organization', '/account', '/forgot-password'].includes(
+      pathname,
+    ) || pathname.startsWith('/invite/');
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -122,7 +127,11 @@ export function PublicLayout() {
           </div>
           <div className="footer-bottom">
             <span>© 2026 ReleaseVantra</span>
-            <span>Prototipo visual A2 · Sin operaciones empresariales reales</span>
+            <span>
+              {identityPage
+                ? 'Acceso y organizaciones · Módulos empresariales en demostración'
+                : 'Prototipo visual A2 · Sin operaciones empresariales reales'}
+            </span>
           </div>
         </div>
       </footer>

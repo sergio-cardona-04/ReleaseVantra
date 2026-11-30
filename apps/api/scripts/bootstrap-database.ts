@@ -14,10 +14,19 @@ const admin = new Client({
 });
 try {
   await admin.connect();
+  if (
+    !(await admin.query("SELECT 1 FROM pg_roles WHERE rolname='releasevantra_identity_owner'"))
+      .rowCount
+  )
+    await admin.query('CREATE ROLE releasevantra_identity_owner NOLOGIN');
+  await admin.query(
+    'ALTER ROLE releasevantra_identity_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS',
+  );
   for (const [role, key] of [
     ['releasevantra_migrator', 'MIGRATION_DB_PASSWORD'],
     ['releasevantra_app', 'APPLICATION_DB_PASSWORD'],
     ['releasevantra_permission_test', 'PERMISSION_DB_PASSWORD'],
+    ['releasevantra_auth', 'IDENTITY_DB_PASSWORD'],
   ] as const) {
     const existing = await admin.query('SELECT 1 FROM pg_roles WHERE rolname=$1', [role]);
     if (!existing.rowCount) await admin.query(`CREATE ROLE ${identifier(role)} LOGIN`);
@@ -25,6 +34,7 @@ try {
       `ALTER ROLE ${identifier(role)} NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD ${literal(process.env[key]!)}`,
     );
   }
+  await admin.query('GRANT releasevantra_identity_owner TO releasevantra_migrator');
   for (const database of ['releasevantra', 'releasevantra_shadow']) {
     const existing = await admin.query<{ owner: string }>(
       'SELECT pg_get_userbyid(datdba) AS owner FROM pg_database WHERE datname=$1',
@@ -51,7 +61,7 @@ try {
     await admin.query(`REVOKE ALL ON DATABASE ${identifier(database)} FROM PUBLIC`);
     if (database === 'releasevantra')
       await admin.query(
-        `GRANT CONNECT ON DATABASE ${identifier(database)} TO releasevantra_app, releasevantra_permission_test`,
+        `GRANT CONNECT ON DATABASE ${identifier(database)} TO releasevantra_app, releasevantra_permission_test, releasevantra_auth`,
       );
   }
   console.log(

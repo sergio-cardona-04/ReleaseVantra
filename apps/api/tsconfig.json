@@ -13,6 +13,7 @@
     "vitest.persistence.config.ts",
     "prisma.config.ts",
     "prisma/**/*.ts",
-    "scripts/**/*.ts"
+    "scripts/**/*.ts",
+    "vitest.identity.config.ts"
   ]
 }

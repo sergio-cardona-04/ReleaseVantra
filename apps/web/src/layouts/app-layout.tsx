@@ -159,6 +159,9 @@ export function AppLayout() {
                     </Link>
                   </DropdownMenu.Item>
                   <DropdownMenu.Item asChild>
+                    <Link to="/account">Mi sesión real</Link>
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item asChild>
                     <Link to="/">
                       <LogOut size={16} />
                       Volver a la landing

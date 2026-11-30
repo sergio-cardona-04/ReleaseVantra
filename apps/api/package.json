@@ -4,18 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=.env --import tsx --watch src/server.ts",
+    "dev": "npm run db:generate && node --env-file-if-exists=.env --import tsx --watch src/server.ts",
     "build": "npm run db:generate && tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "typecheck": "npm run db:generate && tsc -p tsconfig.json --noEmit",
-    "test": "vitest run",
+    "test": "npm run db:generate && vitest run",
     "db:generate": "prisma generate",
     "db:prepare": "node --import tsx scripts/bootstrap-database.ts",
     "db:migrate": "node --import tsx scripts/migrate-database.ts deploy",
     "db:migrate:dev": "node --import tsx scripts/migrate-database.ts dev",
     "db:migration:status": "node --import tsx scripts/migrate-database.ts status",
     "db:seed": "node --import tsx prisma/seed.ts",
-    "db:test": "node --import tsx scripts/test-persistence.ts"
+    "db:test": "npm run db:generate && node --import tsx scripts/test-persistence.ts",
+    "test:auth": "npm run db:generate && node --import tsx scripts/test-persistence.ts auth"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",

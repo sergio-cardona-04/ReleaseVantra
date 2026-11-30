@@ -2,11 +2,11 @@
 
 Plataforma SaaS B2B multiempresa para gestionar versiones, aprobaciones y ejecuciones controladas de GitHub Actions. El objetivo final es que Astera Digital y FaroWare Systems operen desde una misma URL, con datos aislados, cinco roles y trazabilidad por organización.
 
-**Estado actual: Fase A3 — persistencia local operativa; interfaz A2 conservada.** Incluye landing oscura con los tres componentes React Bits suministrados, formularios conceptuales y un prototipo empresarial navegable con datos ficticios de Astera Digital y FaroWare Systems. La API de salud, los contratos y las herramientas de A1 se conservan. Autenticación, autorización empresarial HTTP e integración GitHub siguen pendientes.
+**Estado actual: Fase A4 — autenticación, organizaciones y sesiones reales.** Registro atómico, login/logout, cookies, CSRF, RBAC, cambio de organización e invitaciones funcionan en PostgreSQL. La landing y los módulos empresariales A2 conservan su diseño y mocks; la integración GitHub y el negocio de A5–A10 siguen pendientes.
 
-La landing está en `/`; entra por **«Explorar demostración»** desde `/login` o visita `/app`. En la demostración puedes cambiar organización, rol y plan visual. Los formularios no guardan información ni crean cuentas. Las acciones empresariales abren vistas conceptuales.
+La landing está en `/`. Usa `/register` para crear cuenta/empresa, `/login` para entrar y `/account` para gestionar tu sesión, organización activa e invitaciones ADMIN. **«Explorar demostración»** lleva a `/app`, con roles y datos ficticios que no conceden permisos reales. Recuperación y verificación por correo aún no están disponibles.
 
-**A3 implementada:** PostgreSQL local en Compose `releasevantra`, Prisma, 26 tablas, cuatro migraciones, RLS y seed idempotente. El prototipo sigue usando mocks. Consulta el [informe A3](docs/fase_a3/a3-report.md), el [modelo](docs/fase_a3/relational-model.md) y los [comandos de administración](docs/fase_a3/local-environment.md).
+**Persistencia A3 conservada y extendida en A4:** PostgreSQL en Compose `releasevantra`, Prisma, 26 tablas, cinco migraciones, RLS y seed idempotente. La quinta añade acceso controlado a identidad, sin modificar las cuatro anteriores. Consulta el [informe A4](docs/fase_a4/a4-report.md), [seguridad](docs/fase_a4/architecture-security.md), [API](docs/fase_a4/api.md) y [uso local](docs/fase_a4/local-environment.md).
 
 Para preparar persistencia desde cero, después de `npm ci`:
 
@@ -18,6 +18,7 @@ npm run db:generate
 npm run db:migrate
 npm run db:seed
 npm run db:test
+npm run test:auth
 ```
 
 Docker requiere motor Linux; PostgreSQL escucha en `127.0.0.1:55432`. Si ya existe `.env`, omite `db:init`. Contraseñas generadas localmente, nunca versionadas.
@@ -46,7 +47,7 @@ Abre **http://127.0.0.1:5173** para ver la landing. En **http://127.0.0.1:5173/a
 
 `npm run dev` compila primero el paquete compartido y mantiene sus tipos, la API y Vite en modo de desarrollo. `Ctrl+C` detiene los procesos. Un fallo o cierre de uno detiene el resto.
 
-No necesitas crear archivos `.env`. Para personalizar puertos u otros valores, copia opcionalmente `apps/api/.env.example` a `apps/api/.env` y `apps/web/.env.example` a `apps/web/.env`. Si cambias `PORT`, actualiza también `API_PROXY_TARGET`. Reinicia el desarrollo después de cambiar la configuración. Más detalles en [desarrollo](docs/development.md).
+La landing/demostración y salud funcionan sin PostgreSQL; los flujos reales de A4 requieren prepararlo con los comandos anteriores. Para personalizar puertos u otros valores, copia opcionalmente `apps/api/.env.example` a `apps/api/.env` y `apps/web/.env.example` a `apps/web/.env`. Si cambias `PORT`, actualiza también `API_PROXY_TARGET`. Reinicia el desarrollo después de cambiar la configuración. En desarrollo la API lee selectivamente DATABASE_URL y AUTH_DATABASE_URL del .env raíz, sin importar secretos administrativos. Más detalles en [desarrollo](docs/development.md).
 
 ## Comandos
 
@@ -60,6 +61,8 @@ No necesitas crear archivos `.env`. Para personalizar puertos u otros valores, c
 | `npm run lint`                    | Ejecuta ESLint sin advertencias permitidas                      |
 | `npm run format`                  | Formatea el repositorio con Prettier                            |
 | `npm run format:check`            | Verifica formato sin modificar archivos                         |
+| `npm run test:auth`               | Pruebas HTTP reales A4 en una base temporal independiente       |
+| `npm run db:test`                 | Integridad A3 en PostgreSQL temporal, con cinco migraciones     |
 | `npm test`                        | Ejecuta pruebas HTTP y de configuración con Vitest/Supertest    |
 | `npx playwright install chromium` | Instala el navegador de pruebas, una vez por entorno            |
 | `npm run test:e2e`                | Verifica en Chromium la pantalla, proxy, errores y recuperación |
@@ -68,18 +71,18 @@ No necesitas crear archivos `.env`. Para personalizar puertos u otros valores, c
 | `npm run start:api`               | Ejecuta la API compilada; requiere `npm run build` previo       |
 | `npm run preview:web`             | Sirve el frontend compilado en http://127.0.0.1:4173            |
 
-Las pruebas E2E arrancan y detienen sus propios servidores en 3000 y 5173. Detén antes `npm run dev`; la prueba se niega a reutilizar procesos ajenos. En Linux CI, `npx playwright install --with-deps chromium` prepara también las dependencias del sistema.
+Las pruebas E2E crean una base temporal independiente y arrancan/detienen API compilada y preview web en 3000 y 5173; requieren PostgreSQL activo y roles preparados. Detén antes `npm run dev`; la prueba se niega a reutilizar procesos ajenos. En Linux CI, `npx playwright install --with-deps chromium` prepara también las dependencias del sistema.
 
 Para comprobar los artefactos compilados, ejecuta `npm run build`, después `npm run start:api` en una terminal y `npm run preview:web` en otra. Vite preview incluye un proxy local; no es un servidor de producción.
 
 ## Stack
 
-| Área            | Preparado en A1–A3                                                  | Reservado para después                            |
+| Área            | Preparado en A1–A4                                                  | Reservado para después                            |
 | --------------- | ------------------------------------------------------------------- | ------------------------------------------------- |
 | Monorepositorio | npm workspaces + TypeScript estricto                                | —                                                 |
 | Frontend        | React 19, Vite 8, Tailwind CSS 4, Router, Radix, shadcn/ui y Lucide | Conexión empresarial con APIs en A10              |
-| Backend         | Node.js, Express 5, REST, Zod 4 para configuración                  | Servicios de negocio y validación de sus entradas |
-| Contratos       | `@releasevantra/shared`                                             | Entidades y esquemas de negocio                   |
+| Backend         | Express 5, Zod, sesiones opacas, CSRF y RBAC                        | Servicios de negocio y validación de sus entradas |
+| Contratos       | `@releasevantra/shared`                                             | Contratos de negocio futuros                      |
 | Calidad         | ESLint 10, Prettier 3, Vitest 5, Supertest 7, Playwright            | Pruebas empresariales y seguridad                 |
 | Persistencia    | PostgreSQL 17.12, Prisma 7.10.1, RLS, Outbox/jobs modelados         | Publicación DynamoDB y workers                    |
 | Integraciones   | Ninguna                                                             | GitHub App + Octokit y webhooks                   |
@@ -100,6 +103,7 @@ ReleaseVantra/
 │   │   │   ├── infrastructure/database/ # Cliente y contexto RLS
 │   │   │   ├── config/          # Validación del entorno
 │   │   │   ├── middleware/      # Errores HTTP y rutas inexistentes
+│   │   │   ├── modules/identity/ # Identidad, sesiones, RBAC y seguridad HTTP A4
 │   │   │   ├── modules/health/  # Router y controlador de salud
 │   │   │   ├── app.ts           # Aplicación sin abrir puertos
 │   │   │   └── server.ts        # Arranque y cierre ordenado
@@ -119,6 +123,7 @@ ReleaseVantra/
 ├── docs/                       # Documentos generales y carpetas por fase
 │   ├── fase_a1/                # Arquitectura inicial e informe A1
 │   ├── fase_a2/                # Acuerdo, implementación y evidencia A2
+│   ├── fase_a4/                # Identidad, API, privilegios, invitaciones e informe A4
 │   ├── fase_a3/                # Modelo, seguridad, operación, DynamoDB e informe A3
 │   ├── development.md          # Convenciones generales
 │   └── requirements.md         # Requisitos y alcance de todas las fases
@@ -141,6 +146,8 @@ El backend es un monolito modular. La web presenta información y consulta la AP
 - [Informe de implementación y verificaciones A1](docs/fase_a1/a1-report.md).
 - [Diseño, componentes y rutas A2](docs/fase_a2/implementation.md).
 - [Informe de implementación y verificaciones A2](docs/fase_a2/a2-report.md).
+- [Informe y verificaciones A4](docs/fase_a4/a4-report.md).
+- [Invitaciones, roles y plazas A4](docs/fase_a4/invitations-rbac.md).
 - [Informe, pruebas y limitaciones A3](docs/fase_a3/a3-report.md).
 - [Seguridad PostgreSQL y RLS](docs/fase_a3/security.md).
 - [Diseño DynamoDB, sin AWS operativo](docs/fase_a3/dynamodb-design.md).
@@ -149,8 +156,8 @@ El backend es un monolito modular. La web presenta información y consulta la AP
 
 Los documentos de cada fase se guardan en `docs/fase_<letra><numero>/`, por ejemplo, `docs/fase_a1/` o `docs/fase_b1/`. Los documentos generales o independientes de una fase se guardan directamente en `docs/`. Esta convención se aplica también a la documentación futura.
 
-A2 incorpora UX/UI, navegación, shadcn/ui, Radix y Lucide sobre la base React/Tailwind y el alias `@/`. A3 incorpora modelo relacional y contenedores locales. A4 desarrollará autenticación, organizaciones y RBAC con esta base, cuando se autorice. Autenticación/RBAC, negocio, GitHub, auditoría y la infraestructura AWS se implementarán en sus fases autorizadas. La aplicación PaaS será un proyecto independiente.
+A2 incorpora UX/UI, navegación, shadcn/ui, Radix y Lucide sobre la base React/Tailwind y el alias `@/`. A3 incorpora modelo relacional y contenedores locales. A4 implementa autenticación, organizaciones, sesiones y RBAC, sin adelantar módulos A5. Negocio, GitHub, auditoría e infraestructura AWS se implementarán en sus fases autorizadas. La aplicación PaaS será un proyecto independiente.
 
-El workflow de CI comprueba instalación, formato, lint, tipos, pruebas, compilación y persistencia PostgreSQL aislada en Node 24 y 26. No despliega, genera credenciales efímeras locales y es independiente de los workflows futuros de clientes. Su ejecución remota requiere publicar el repositorio por una acción posterior del propietario.
+El workflow de CI comprueba instalación, formato, lint, tipos, pruebas, compilación, persistencia e identidad PostgreSQL aisladas en Node 24 y 26. No despliega, genera credenciales efímeras locales y es independiente de los workflows futuros de clientes. Su ejecución remota requiere publicar el repositorio por una acción posterior del propietario.
 
 La notificación de finalización solicitada usa una ventana de Windows y se puede repetir con `powershell.exe -NoProfile -STA -File scripts/notify-completion.ps1`. No se instala una tarea programada ni se cambia la configuración del sistema.

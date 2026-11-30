@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('invitación, recuperación y estados accesibles no confirman operaciones reales', async ({
+test('invitación de ejemplo y recuperación conservan disponibilidad honesta y estados accesibles', async ({
   page,
 }) => {
   await page.goto('/invite/demo');
@@ -10,12 +10,13 @@ test('invitación, recuperación y estados accesibles no confirman operaciones r
   await page.getByLabel('Correo electrónico').fill('demo@example.test');
   await page.getByLabel('Contraseña', { exact: true }).fill('clave-conceptual');
   await page.getByLabel('Confirmar contraseña', { exact: true }).fill('clave-conceptual');
-  await page.getByRole('button', { name: 'Revisar aceptación conceptual' }).click();
-  await expect(page.getByRole('status')).toContainText('ni se creó una membresía');
+  await page.getByRole('button', { name: 'Revisar ejemplo' }).click();
+  await expect(page.getByRole('status')).toContainText('no crea cuentas ni membresías');
   await page.goto('/forgot-password');
-  await page.getByLabel('Correo electrónico').fill('demo@example.test');
-  await page.getByRole('button', { name: 'Ver recuperación conceptual' }).click();
-  await expect(page.getByRole('status')).toContainText('no se envió ningún correo');
+  await expect(page.getByRole('note')).toContainText(
+    'La recuperación por correo todavía no está disponible',
+  );
+  await expect(page.locator('form')).toHaveCount(0);
   await page.goto('/app/settings');
   await page.getByRole('tab', { name: 'Error', exact: true }).click();
   await expect(page.getByRole('tabpanel')).toContainText('Error de ejemplo');
