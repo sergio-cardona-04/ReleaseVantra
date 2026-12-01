@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- Corrección A6: rechazar políticas de cero aprobaciones con riesgo obligatorio al crear, editar el estado combinado, activar y utilizar configuraciones históricas. Se conserva cero sin riesgo, se permite desactivar/reparar explícitamente y se agregan 38 regresiones PostgreSQL; sin cambios SQL ni datos de desarrollo. El informe distingue la rama A6 ya publicada de esta corrección local y del CI remoto pendiente.
+
+- Fase A6 en `feat/007-fase-a6`: políticas vigentes únicas por ambiente, envío idempotente con folios por empresa y snapshots inmutables, decisiones APPROVER sin autoaprobación, cancelación autorizada y transiciones terminales con Outbox PENDING atómico. Séptima migración incremental, restricciones SQL, contratos compartidos, pruebas HTTP/PostgreSQL concurrentes y CI Node 24/26 preparado. Sin cambios visuales A2, GitHub real, dispatch, workers ni datos ficticios en desarrollo. Documentación en docs/fase_a6.
+
 - Fase A5 en `feat/006-fase-a5`: 33 rutas REST empresariales para miembros, suscripciones simuladas, cuotas, proyectos/ambientes, versiones e incidentes; autorización transaccional con sesión/RBAC/RLS, último ADMIN, bloqueo común por organización, reservas internas idempotentes y Outbox atómico. Sexta migración incremental sin modificar las cinco anteriores, tipos compartidos, suite HTTP/PostgreSQL aislada, CI Node 24/26 ampliado y documentación en docs/fase_a5. Dashboard A2 y datos de desarrollo conservados; sin funcionalidades A6 ni integraciones externas.
 
 - Fase A4 en `feat/005-fase-a4`: registro transaccional de usuario/organización/ADMIN/suscripción, sesiones opacas con cookies y CSRF, login/logout, organizaciones autorizadas y RBAC por membresía. Broker SQL de identidad de mínimo privilegio mediante quinta migración incremental, invitaciones de un uso con plazas concurrentes, integración mínima de acceso/cuenta conservando mocks, controles HTTP, suites aisladas y documentación en docs/fase_a4. Recuperación y verificación por correo declaradas no disponibles; sin módulos A5 ni servicios externos.

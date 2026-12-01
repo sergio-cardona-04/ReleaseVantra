@@ -61,6 +61,7 @@ model deployment_requests {
   workflow_id                 String               @db.Uuid
   requested_by_membership_id  String               @db.Uuid
   request_number              Int
+  idempotency_key              String?              @db.Uuid
   title                       String               @db.VarChar(200)
   justification               String
   target_commit_sha           String               @db.VarChar(64)
@@ -84,6 +85,7 @@ model deployment_requests {
 
   @@unique([organization_id, id])
   @@unique([organization_id, request_number])
+  @@unique([organization_id, requested_by_membership_id, idempotency_key], map: "request_submission_key")
   @@index([organization_id, created_at], map: "deployment_requests_org_created")
   @@index([organization_id, status], map: "deployment_requests_org_status")
 }

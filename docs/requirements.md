@@ -27,6 +27,10 @@ A3 quedó fusionada en main y A4 se desarrolla en feat/005-fase-a4 desde ese mer
 
 A4 está integrada en main mediante PR #3. A5 se desarrolla en feat/006-fase-a5 sobre 7befd06, con API real para miembros, suscripciones, cuotas, proyectos/ambientes, versiones e incidentes, seis migraciones y garantías de RBAC/RLS y concurrencia. Versiones requieren repositorio legítimo y permanecen PENDING hasta la futura verificación GitHub. La API empresarial existe; el dashboard conserva mocks hasta A10. Se interpreta el plan v1.1 solo para A5 y se aplica la política de downgrade conservadora del prompt específico. Consultar [informe A5](fase_a5/a5-report.md), [API](fase_a5/api.md) y [seguridad](fase_a5/architecture-security.md). No se desarrollan solicitudes/aprobaciones A6, GitHub A7/A8, publicación DynamoDB A9 ni AWS.
 
+## Actualización A6
+
+A5 auditada 53e59a4 está integrada y publicada en main mediante 4b16357, con CI success en Node 24 y 26 ([ejecución](https://github.com/sergio-cardona-04/ReleaseVantra/actions/runs/46562298991)). A6 está publicada en feat/007-fase-a6, commit 6e37c30, con CI remoto pendiente y corrección de coherencia local: políticas, envío idempotente, folios, snapshot, decisiones, cancelación y Outbox atómico, con séptima migración incremental. El PDF original no está disponible entre los adjuntos actuales; las decisiones conservadoras y fuentes del repositorio se identifican en [seguridad A6](fase_a6/architecture-security.md), sin atribuir nuevas reglas al profesor. Se mantiene VERIFIED como condición de envío; los flujos completos usan fixtures temporales hasta contar con recursos legítimos A7. Sin interfaz A10, GitHub real, ejecución A8, workers A9 ni AWS. [Informe](fase_a6/a6-report.md) y [contratos](fase_a6/api.md).
+
 ## Requisitos funcionales y no funcionales
 
 Actualización A2: identidad visual, landing, navegación y pantallas representativas se implementaron como prototipo, con datos ficticios en el cliente. El registro, los roles y los planes solo tienen comportamiento visual; no se adelantaron sus servicios. Consulta [la implementación A2](fase_a2/implementation.md) y [su informe de validación](fase_a2/a2-report.md).
@@ -39,20 +43,20 @@ A3 acredita integridad y aislamiento local SQL, privilegios separados y respaldo
 
 ## Fases y responsabilidades
 
-| Fase                        | Responsabilidad y estado                                                                           |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| A2                          | Completada: UX/UI, navegación y prototipo con mocks                                                |
-| A3                          | Completada: PostgreSQL/Prisma, modelo, RLS, seed, pruebas y diseño DynamoDB                        |
-| A4                          | Completada: autenticación, sesiones, organizaciones, invitaciones y RBAC local                     |
-| A5                          | Implementada localmente: API de miembros, suscripciones, cuotas, proyectos, versiones e incidentes |
-| A6                          | Solicitudes, aprobaciones, snapshots y concurrencia                                                |
-| A7                          | GitHub App, permisos e instalaciones/repositorios reales                                           |
-| A8                          | Dispatch, webhooks, sincronización y conciliación                                                  |
-| A9                          | Outbox, worker y auditoría DynamoDB                                                                |
-| A10                         | Frontend empresarial conectado con la API                                                          |
-| A11                         | Calidad funcional, seguridad y preparación del despliegue                                          |
-| B1–B10                      | Evaluación económica, AWS, seguridad de infraestructura, publicación y evidencias                  |
-| Proyecto PaaS independiente | Elastic Beanstalk y ciclo v1 → v2 → v1                                                             |
+| Fase                        | Responsabilidad y estado                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A2                          | Completada: UX/UI, navegación y prototipo con mocks                                                     |
+| A3                          | Completada: PostgreSQL/Prisma, modelo, RLS, seed, pruebas y diseño DynamoDB                             |
+| A4                          | Completada: autenticación, sesiones, organizaciones, invitaciones y RBAC local                          |
+| A5                          | Integrada en main y CI Node 24/26 aprobado: miembros, planes, cuotas, proyectos, versiones e incidentes |
+| A6                          | Implementada localmente: políticas, solicitudes, aprobaciones, snapshots y concurrencia                 |
+| A7                          | GitHub App, permisos e instalaciones/repositorios reales                                                |
+| A8                          | Dispatch, webhooks, sincronización y conciliación                                                       |
+| A9                          | Outbox, worker y auditoría DynamoDB                                                                     |
+| A10                         | Frontend empresarial conectado con la API                                                               |
+| A11                         | Calidad funcional, seguridad y preparación del despliegue                                               |
+| B1–B10                      | Evaluación económica, AWS, seguridad de infraestructura, publicación y evidencias                       |
+| Proyecto PaaS independiente | Elastic Beanstalk y ciclo v1 → v2 → v1                                                                  |
 
 ## Trazabilidad docente planificada
 

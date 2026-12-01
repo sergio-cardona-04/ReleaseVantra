@@ -198,3 +198,87 @@ export interface IncidentResource {
   created_at: string;
   updated_at: string;
 }
+
+/** A6 business authorization only; APPROVED does not represent a pipeline execution. */
+export type DeploymentRequestStatus = 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+export interface ApprovalPolicyInput {
+  environmentId: string;
+  requiredApprovals: number;
+  preventSelfApproval?: true;
+  requireOperator?: boolean;
+  riskThreshold?: number | null;
+  blockHighRisk?: boolean;
+  isActive?: boolean;
+}
+export interface ApprovalPolicyResource {
+  id: string;
+  organization_id: string;
+  environment_id: string;
+  required_approvals: number;
+  prevent_self_approval: boolean;
+  require_operator: boolean;
+  risk_threshold: number | null;
+  block_high_risk: boolean;
+  is_active: boolean;
+  created_by_membership_id: string;
+  created_at: string;
+  updated_at: string;
+}
+export interface ApprovalPolicySnapshot {
+  schemaVersion: 1;
+  policyId: string;
+  policyUpdatedAt: string;
+  requiredApprovals: number;
+  preventSelfApproval: true;
+  requireOperator: boolean;
+  riskThreshold: number | null;
+  blockHighRisk: boolean;
+  workflowPermissionId: string;
+  verificationStatus: 'VERIFIED';
+}
+export interface DeploymentRequestInput {
+  projectId: string;
+  environmentId: string;
+  versionId: string;
+  workflowId: string;
+  idempotencyKey: string;
+  title: string;
+  justification: string;
+}
+export interface DeploymentRequestResource {
+  id: string;
+  organization_id: string;
+  project_id: string;
+  environment_id: string;
+  version_id: string;
+  workflow_id: string;
+  requested_by_membership_id: string;
+  request_number: number;
+  idempotency_key: string | null;
+  title: string;
+  justification: string;
+  target_commit_sha: string;
+  target_ref: string;
+  required_approvals_snapshot: number;
+  // Historical SQL fixtures may predate the versioned A6 snapshot; decisions reject those shapes.
+  policy_snapshot: ApprovalPolicySnapshot | Record<string, unknown>;
+  status: DeploymentRequestStatus;
+  submitted_at: string;
+  decided_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface ApprovalResource {
+  id: string;
+  organization_id: string;
+  deployment_request_id: string;
+  approver_membership_id: string;
+  decision: 'APPROVED' | 'REJECTED';
+  comment: string | null;
+  decided_at: string;
+}
+export interface ApprovalResult {
+  approval: ApprovalResource;
+  request: DeploymentRequestResource;
+}
+export type CancellationReason = 'SUPERSEDED' | 'INCORRECT_REQUEST' | 'NO_LONGER_NEEDED';

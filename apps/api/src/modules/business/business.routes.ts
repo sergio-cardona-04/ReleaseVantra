@@ -10,6 +10,17 @@ import { RateLimiter, requireCsrf } from '../identity/http-security.js';
 import { getBusinessServices, type BusinessServices } from './services.js';
 import { emptySchema, idSchema, pageSchema, text } from './validation.js';
 import {
+  createPolicySchema,
+  editPolicySchema,
+  listPoliciesSchema,
+} from '../approval-policies/approval-policies.validation.js';
+import {
+  createRequestSchema,
+  listRequestsSchema,
+  cancelRequestSchema,
+} from '../deployment-requests/deployment-requests.validation.js';
+import { approveSchema, rejectSchema } from '../approvals/approvals.validation.js';
+import {
   createProjectSchema,
   editProjectSchema,
   projectStatusSchema,
@@ -213,5 +224,66 @@ export function businessRouter(
     emptySchema.parse(r.body);
     return service().incidents.transition(identityOf(r), id(r), 'CLOSED');
   });
+  route('get', '/approval-policies', 'policy.read', (r) =>
+    service().policies.list(identityOf(r), listPoliciesSchema.parse(r.query)),
+  );
+  route('post', '/approval-policies', 'policy.manage', async (r, s) =>
+    s
+      .status(201)
+      .json(await service().policies.create(identityOf(r), createPolicySchema.parse(r.body))),
+  );
+  route('get', '/approval-policies/:id', 'policy.read', (r) => {
+    emptySchema.parse(r.query);
+    return service().policies.detail(identityOf(r), id(r));
+  });
+  route('patch', '/approval-policies/:id', 'policy.manage', (r) =>
+    service().policies.edit(identityOf(r), id(r), editPolicySchema.parse(r.body)),
+  );
+  for (const action of ['activate', 'deactivate'] as const)
+    route('post', `/approval-policies/:id/${action}`, 'policy.manage', (r) => {
+      emptySchema.parse(r.body);
+      return service().policies.activate(identityOf(r), id(r), action === 'activate');
+    });
+  route('get', '/projects/:id/environments/:environmentId/approval-policy', 'policy.read', (r) => {
+    emptySchema.parse(r.query);
+    return service().policies.current(identityOf(r), id(r), idSchema.parse(r.params.environmentId));
+  });
+  route('get', '/deployment-requests', 'request.read', (r) =>
+    service().requests.list(identityOf(r), listRequestsSchema.parse(r.query)),
+  );
+  route('get', '/deployment-requests/pending', 'request.read', (r) =>
+    service().requests.list(identityOf(r), listRequestsSchema.parse(r.query), true),
+  );
+  route('post', '/deployment-requests', 'request.create', async (r, s) =>
+    s
+      .status(201)
+      .json(await service().requests.create(identityOf(r), createRequestSchema.parse(r.body))),
+  );
+  route('get', '/deployment-requests/:id', 'request.read', (r) => {
+    emptySchema.parse(r.query);
+    return service().requests.detail(identityOf(r), id(r));
+  });
+  route('get', '/deployment-requests/:id/approvals', 'request.read', (r) =>
+    service().requests.approvals(identityOf(r), id(r), pageSchema.parse(r.query)),
+  );
+  route('post', '/deployment-requests/:id/cancel', 'request.cancel', (r) =>
+    service().requests.cancel(identityOf(r), id(r), cancelRequestSchema.parse(r.body)),
+  );
+  route('post', '/deployment-requests/:id/approve', 'approval.decide', (r) =>
+    service().approvals.decide(
+      identityOf(r),
+      id(r),
+      'APPROVED',
+      approveSchema.parse(r.body).comment ?? null,
+    ),
+  );
+  route('post', '/deployment-requests/:id/reject', 'approval.decide', (r) =>
+    service().approvals.decide(
+      identityOf(r),
+      id(r),
+      'REJECTED',
+      rejectSchema.parse(r.body).comment,
+    ),
+  );
   return router;
 }

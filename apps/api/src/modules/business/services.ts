@@ -9,6 +9,9 @@ import { QuotasService } from '../quotas/quotas.service.js';
 import { ProjectsService } from '../projects/projects.service.js';
 import { VersionsService } from '../versions/versions.service.js';
 import { IncidentsService } from '../incidents/incidents.service.js';
+import { ApprovalPoliciesService } from '../approval-policies/approval-policies.service.js';
+import { DeploymentRequestsService } from '../deployment-requests/deployment-requests.service.js';
+import { ApprovalsService } from '../approvals/approvals.service.js';
 
 export function createBusinessServices(transactions: BusinessTransactions, store: IdentityStore) {
   return {
@@ -18,6 +21,9 @@ export function createBusinessServices(transactions: BusinessTransactions, store
     projects: new ProjectsService(transactions),
     versions: new VersionsService(transactions),
     incidents: new IncidentsService(transactions),
+    policies: new ApprovalPoliciesService(transactions),
+    requests: new DeploymentRequestsService(transactions),
+    approvals: new ApprovalsService(transactions),
   };
 }
 export type BusinessServices = ReturnType<typeof createBusinessServices>;
