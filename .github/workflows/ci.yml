@@ -44,6 +44,7 @@ jobs:
           npm run db:test
           npm run test:auth
           npm run test:business
+          npm run test:approvals
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - name: Detener proyecto conservando volumen

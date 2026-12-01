@@ -56,3 +56,7 @@ Esta entrega no realiza commits, pushes ni cambios de remotos automáticamente. 
 `npm run test:business` ejecuta HTTP con cookies/CSRF y PostgreSQL real en una base temporal propia. Ejecutar los comandos de integración secuencialmente: todos generan el mismo cliente Prisma local y lanzarlos juntos puede competir por su directorio. El CI ya los secuencia. No ejecutar builds mientras una E2E usa dist.
 
 Hay seis migraciones; no modificar las anteriores. El contexto empresarial revalida sesión/rol dentro de la transacción y toma el bloqueo de organización compartido con A4. Consultar [arquitectura y privilegios A5](fase_a5/architecture-security.md), [API](fase_a5/api.md) y [pruebas](fase_a5/testing.md). Las conexiones HTTP siguen limitadas a app/auth; no usar admin/migrator en servicios.
+
+## Solicitudes y decisiones A6
+
+A6 agrega una séptima migración incremental sin modificar las seis anteriores y `npm run test:approvals`. Ejecutar esa suite secuencialmente con las otras para no competir por el cliente Prisma generado. Usa HTTP real y PostgreSQL temporal, con fixtures GitHub explícitos únicamente en la base temporal creada por el runner. No se conectan pantallas A2 ni se inventan recursos en desarrollo. Ver [contratos A6](fase_a6/api.md), [concurrencia](fase_a6/approvals-concurrency.md) y [pruebas](fase_a6/testing.md). main/A5 ya cuenta con CI Node 24/26 verificado; A6 sigue sin publicar hasta autorización.

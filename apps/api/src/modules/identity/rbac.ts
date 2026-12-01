@@ -5,6 +5,9 @@ import { HttpError } from './errors.js';
 
 export const capabilities = {
   ADMIN: [
+    'policy.read',
+    'policy.manage',
+    'request.read',
     'organization.read',
     'invitation.create',
     'membership.manage',
@@ -21,6 +24,9 @@ export const capabilities = {
     'incident.write',
   ],
   DEVELOPER: [
+    'policy.read',
+    'request.read',
+    'request.cancel',
     'organization.read',
     'version.write',
     'request.create',
@@ -31,6 +37,8 @@ export const capabilities = {
     'incident.read',
   ],
   APPROVER: [
+    'policy.read',
+    'request.read',
     'organization.read',
     'approval.decide',
     'subscription.read',
@@ -40,6 +48,8 @@ export const capabilities = {
     'incident.read',
   ],
   OPERATOR: [
+    'policy.read',
+    'request.read',
     'organization.read',
     'execution.start',
     'subscription.read',
@@ -50,6 +60,8 @@ export const capabilities = {
     'incident.write',
   ],
   AUDITOR: [
+    'policy.read',
+    'request.read',
     'organization.read',
     'member.read',
     'subscription.read',

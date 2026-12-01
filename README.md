@@ -2,11 +2,11 @@
 
 Plataforma SaaS B2B multiempresa para gestionar versiones, aprobaciones y ejecuciones controladas de GitHub Actions. El objetivo final es que Astera Digital y FaroWare Systems operen desde una misma URL, con datos aislados, cinco roles y trazabilidad por organización.
 
-**Estado actual: Fase A5 — API empresarial real sobre la identidad A4.** Miembros, suscripciones simuladas, cuotas concurrentes, proyectos, ambientes, versiones pendientes de verificación e incidentes funcionan en PostgreSQL con sesiones, CSRF, RBAC y RLS. El dashboard A2 conserva sus mocks; su conexión integral corresponde a A10. GitHub, solicitudes/aprobaciones, pipelines y AWS siguen reservados a sus fases.
+**Estado actual: Fase A6 — solicitudes y aprobaciones empresariales.** La API A5 se amplía con políticas por ambiente, envío idempotente, folios concurrentes, snapshots inmutables, votos APPROVER y cancelación del solicitante. Sesiones, CSRF, RBAC, RLS y Outbox transaccional permanecen. El dashboard A2 conserva sus mocks hasta A10; GitHub real, dispatch, workers y AWS quedan para sus fases. APPROVED significa autorización empresarial y no ejecución.
 
 La landing está en `/`. Usa `/register` para crear cuenta/empresa, `/login` para entrar y `/account` para gestionar tu sesión, organización activa e invitaciones ADMIN. **«Explorar demostración»** lleva a `/app`, con roles y datos ficticios que no conceden permisos reales. Recuperación y verificación por correo aún no están disponibles.
 
-**Persistencia A3 conservada y extendida hasta A5:** PostgreSQL en Compose `releasevantra`, Prisma, 26 tablas, seis migraciones, RLS y seed idempotente. La sexta amplía el broker empresarial sin modificar las cinco anteriores. Consulta el [informe A5](docs/fase_a5/a5-report.md), [API empresarial](docs/fase_a5/api.md), [cuotas](docs/fase_a5/quotas.md) y [seguridad A5](docs/fase_a5/architecture-security.md). Consulta el [informe A4](docs/fase_a4/a4-report.md), [seguridad](docs/fase_a4/architecture-security.md), [API](docs/fase_a4/api.md) y [uso local](docs/fase_a4/local-environment.md).
+**Persistencia A3 conservada y extendida hasta A6:** PostgreSQL en Compose `releasevantra`, Prisma, 26 tablas, siete migraciones, RLS y seed idempotente. La séptima agrega garantías A6 sin modificar las seis anteriores. Consulta el [informe A6](docs/fase_a6/a6-report.md), [API A6](docs/fase_a6/api.md), [políticas y snapshots](docs/fase_a6/policies-requests.md), [concurrencia](docs/fase_a6/approvals-concurrency.md) y [seguridad A6](docs/fase_a6/architecture-security.md). Se conservan el [informe A5](docs/fase_a5/a5-report.md), [API empresarial A5](docs/fase_a5/api.md), [cuotas](docs/fase_a5/quotas.md), [informe A4](docs/fase_a4/a4-report.md) y [uso local](docs/fase_a4/local-environment.md).
 
 Para preparar persistencia desde cero, después de `npm ci`:
 
@@ -20,6 +20,7 @@ npm run db:seed
 npm run db:test
 npm run test:auth
 npm run test:business
+npm run test:approvals
 ```
 
 Docker requiere motor Linux; PostgreSQL escucha en `127.0.0.1:55432`. Si ya existe `.env`, omite `db:init`. Contraseñas generadas localmente, nunca versionadas.
@@ -63,8 +64,9 @@ La landing/demostración y salud funcionan sin PostgreSQL; los flujos reales de 
 | `npm run format`                  | Formatea el repositorio con Prettier                            |
 | `npm run format:check`            | Verifica formato sin modificar archivos                         |
 | `npm run test:business`           | Pruebas empresariales A5 con HTTP y PostgreSQL temporal         |
+| `npm run test:approvals`          | Solicitudes y decisiones A6, PostgreSQL temporal y concurrencia |
 | `npm run test:auth`               | Pruebas HTTP reales A4 en una base temporal independiente       |
-| `npm run db:test`                 | Integridad A3 en PostgreSQL temporal, con seis migraciones      |
+| `npm run db:test`                 | Integridad A3 en PostgreSQL temporal, con siete migraciones     |
 | `npm test`                        | Ejecuta pruebas HTTP y de configuración con Vitest/Supertest    |
 | `npx playwright install chromium` | Instala el navegador de pruebas, una vez por entorno            |
 | `npm run test:e2e`                | Verifica en Chromium la pantalla, proxy, errores y recuperación |
@@ -79,16 +81,16 @@ Para comprobar los artefactos compilados, ejecuta `npm run build`, después `npm
 
 ## Stack
 
-| Área            | Preparado en A1–A5                                                  | Reservado para después                                |
-| --------------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
-| Monorepositorio | npm workspaces + TypeScript estricto                                | —                                                     |
-| Frontend        | React 19, Vite 8, Tailwind CSS 4, Router, Radix, shadcn/ui y Lucide | Conexión empresarial con APIs en A10                  |
-| Backend         | Express 5, Zod, sesiones opacas, CSRF, RBAC y servicios A5          | Solicitudes/aprobaciones y operaciones GitHub futuras |
-| Contratos       | `@releasevantra/shared`                                             | Contratos futuros de solicitudes y ejecuciones        |
-| Calidad         | ESLint 10, Prettier 3, Vitest 5, Supertest 7, Playwright            | Verificación de producción y despliegue               |
-| Persistencia    | PostgreSQL 17.12, Prisma 7.10.1, RLS, Outbox/jobs modelados         | Publicación DynamoDB y workers                        |
-| Integraciones   | Ninguna                                                             | GitHub App + Octokit y webhooks                       |
-| Infraestructura | Compose local y CI de verificación/persistencia                     | AWS en tarea B                                        |
+| Área            | Preparado en A1–A6                                                  | Reservado para después                  |
+| --------------- | ------------------------------------------------------------------- | --------------------------------------- |
+| Monorepositorio | npm workspaces + TypeScript estricto                                | —                                       |
+| Frontend        | React 19, Vite 8, Tailwind CSS 4, Router, Radix, shadcn/ui y Lucide | Conexión empresarial con APIs en A10    |
+| Backend         | Express 5, Zod, sesiones, CSRF, RBAC y negocio/solicitudes A5–A6    | Operaciones GitHub futuras              |
+| Contratos       | `@releasevantra/shared`, identidad, negocio y aprobaciones          | Contratos futuros de ejecuciones        |
+| Calidad         | ESLint 10, Prettier 3, Vitest 5, Supertest 7, Playwright            | Verificación de producción y despliegue |
+| Persistencia    | PostgreSQL 17.12, Prisma 7.10.1, RLS, Outbox/jobs modelados         | Publicación DynamoDB y workers          |
+| Integraciones   | Ninguna                                                             | GitHub App + Octokit y webhooks         |
+| Infraestructura | Compose local y CI de verificación/persistencia                     | AWS en tarea B                          |
 
 TypeScript está fijado en **6.0.3** por compatibilidad con `typescript-eslint` 8.74.0; las versiones exactas están en los manifiestos y `package-lock.json`.
 
@@ -106,6 +108,10 @@ ReleaseVantra/
 │   │   │   ├── config/          # Validación del entorno
 │   │   │   ├── middleware/      # Errores HTTP y rutas inexistentes
 │   │   │   ├── modules/identity/ # Identidad, sesiones, RBAC y seguridad HTTP A4
+│   │   │   ├── modules/business/ # Rutas, servicios y transacciones empresariales
+│   │   │   ├── modules/approval-policies/ # Políticas vigentes A6
+│   │   │   ├── modules/deployment-requests/ # Envío, folios y snapshots A6
+│   │   │   ├── modules/approvals/ # Decisiones y estados A6
 │   │   │   ├── modules/health/  # Router y controlador de salud
 │   │   │   ├── app.ts           # Aplicación sin abrir puertos
 │   │   │   └── server.ts        # Arranque y cierre ordenado
@@ -125,6 +131,7 @@ ReleaseVantra/
 ├── docs/                       # Documentos generales y carpetas por fase
 │   ├── fase_a1/                # Arquitectura inicial e informe A1
 │   ├── fase_a2/                # Acuerdo, implementación y evidencia A2
+│   ├── fase_a6/                # Solicitudes, políticas, decisiones, concurrencia e informe A6
 │   ├── fase_a5/                # API empresarial, cuotas, seguridad e informe A5
 │   ├── fase_a4/                # Identidad, API, privilegios, invitaciones e informe A4
 │   ├── fase_a3/                # Modelo, seguridad, operación, DynamoDB e informe A3
@@ -150,6 +157,8 @@ El backend es un monolito modular. La web presenta información y consulta la AP
 - [Diseño, componentes y rutas A2](docs/fase_a2/implementation.md).
 - [Informe de implementación y verificaciones A2](docs/fase_a2/a2-report.md).
 - [Informe y verificaciones A5](docs/fase_a5/a5-report.md).
+- [Informe y verificaciones A6](docs/fase_a6/a6-report.md).
+- [API, permisos y contratos A6](docs/fase_a6/api.md).
 - [API, permisos y JSON A5](docs/fase_a5/api.md).
 - [Informe y verificaciones A4](docs/fase_a4/a4-report.md).
 - [Invitaciones, roles y plazas A4](docs/fase_a4/invitations-rbac.md).
@@ -161,8 +170,8 @@ El backend es un monolito modular. La web presenta información y consulta la AP
 
 Los documentos de cada fase se guardan en `docs/fase_<letra><numero>/`, por ejemplo, `docs/fase_a1/` o `docs/fase_b1/`. Los documentos generales o independientes de una fase se guardan directamente en `docs/`. Esta convención se aplica también a la documentación futura.
 
-A2 incorpora UX/UI, navegación, shadcn/ui, Radix y Lucide sobre la base React/Tailwind y el alias `@/`. A3 incorpora modelo relacional y contenedores locales. A4 implementa autenticación, organizaciones, sesiones y RBAC. A5 añade negocio real y cuotas sobre esas garantías. Solicitudes/aprobaciones, GitHub, publicación de auditoría e infraestructura AWS se implementarán en sus fases autorizadas. La aplicación PaaS será un proyecto independiente.
+A2 incorpora UX/UI, navegación, shadcn/ui, Radix y Lucide sobre la base React/Tailwind y el alias `@/`. A3 incorpora modelo relacional y contenedores locales. A4 implementa autenticación, organizaciones, sesiones y RBAC. A5 añade negocio real y cuotas; A6 incorpora solicitudes y aprobaciones. GitHub, publicación de auditoría e infraestructura AWS permanecen en fases posteriores. La aplicación PaaS será un proyecto independiente.
 
-El workflow de CI comprueba instalación, formato, lint, tipos, pruebas, compilación, persistencia, identidad y negocio A5 en PostgreSQL aislado en Node 24 y 26. No despliega, genera credenciales efímeras locales y es independiente de los workflows futuros de clientes. Su ejecución remota requiere publicar el repositorio por una acción posterior del propietario.
+El workflow de CI comprueba instalación, formato, lint, tipos, pruebas, compilación, persistencia, identidad, negocio A5 y aprobaciones A6 en PostgreSQL aislado en Node 24 y 26. No despliega, genera credenciales efímeras locales y es independiente de los workflows futuros de clientes. A5 tiene CI remoto aprobado; los cambios locales A6 deberán publicarse con autorización antes de afirmar validación remota A6.
 
 La notificación de finalización solicitada usa una ventana de Windows y se puede repetir con `powershell.exe -NoProfile -STA -File scripts/notify-completion.ps1`. No se instala una tarea programada ni se cambia la configuración del sistema.
