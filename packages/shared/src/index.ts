@@ -45,3 +45,156 @@ export interface PersonRegistration {
   password: string;
   confirmation: string;
 }
+
+/** A5 REST uses SQL field names for persisted resources and ISO-8601 timestamps. */
+export interface PageResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
+export type ProjectStatus = 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
+export type IncidentStatus = 'OPEN' | 'INVESTIGATING' | 'RESOLVED' | 'CLOSED';
+export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export interface ProjectInput {
+  name: string;
+  slug: string;
+  description?: string | null;
+  technology?: string | null;
+  responsibleMembershipId?: string | null;
+}
+export interface ProjectResource {
+  id: string;
+  organization_id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  technology: string | null;
+  responsible_membership_id: string | null;
+  status: ProjectStatus;
+  created_at: string;
+  updated_at: string;
+}
+export interface MemberResource {
+  id: string;
+  user_id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  role: MembershipRole;
+  status: 'ACTIVE' | 'INVITED' | 'REVOKED';
+  joined_at: string | null;
+  revoked_at: string | null;
+  user_status: 'ACTIVE' | 'SUSPENDED' | 'DISABLED';
+}
+export interface QuotaBudget {
+  used: number;
+  limit: number | null;
+  remaining: number | null;
+  state: 'AVAILABLE' | 'FULL' | 'EXCEEDED' | 'UNLIMITED' | 'SUSPENDED';
+}
+export interface PlanResource {
+  id: string;
+  code: PlanCode;
+  name: string;
+  description: string;
+  price_usd_cents: number;
+  max_users: number | null;
+  max_projects: number | null;
+  max_repositories: number | null;
+  max_monthly_executions: number | null;
+  advanced_analytics: boolean;
+  report_exports: boolean;
+  risk_intelligence: boolean;
+  automated_risk_policies: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface SubscriptionResource {
+  id: string;
+  organization_id: string;
+  plan_id: string;
+  status: 'ACTIVE' | 'SUSPENDED' | 'CANCELLED';
+  started_at: string;
+  current_period_start: string;
+  current_period_end: string;
+  suspended_at: string | null;
+  created_at: string;
+  updated_at: string;
+  plans: PlanResource;
+}
+export interface QuotaSnapshot {
+  subscription: SubscriptionResource;
+  month: string;
+  users: QuotaBudget & { activeMembers: number; pendingInvitations: number };
+  projects: QuotaBudget;
+  repositories: QuotaBudget;
+  executions: QuotaBudget & { consumed: number; reserved: number };
+}
+export interface EnvironmentResource {
+  id: string;
+  organization_id: string;
+  project_id: string;
+  name: string;
+  code: 'DEVELOPMENT' | 'STAGING' | 'PRODUCTION';
+  github_environment_name: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface SubscriptionChangeResource {
+  id: string;
+  organization_id: string;
+  subscription_id: string;
+  previous_plan_id: string | null;
+  new_plan_id: string;
+  change_type: 'UPGRADE' | 'DOWNGRADE' | 'SUSPEND' | 'REACTIVATE';
+  changed_by_membership_id: string;
+  reason: string | null;
+  changed_at: string;
+}
+export interface VersionInput {
+  repositoryId: string;
+  versionLabel: string;
+  commitSha: string;
+  sourceRef: string;
+  releaseNotes?: string | null;
+}
+export interface VersionResource {
+  id: string;
+  organization_id: string;
+  project_id: string;
+  repository_id: string;
+  version_label: string;
+  commit_sha: string;
+  source_ref: string;
+  release_notes: string | null;
+  verification_status: 'PENDING' | 'VERIFIED' | 'INVALID';
+  created_by_membership_id: string;
+  created_at: string;
+}
+export interface IncidentInput {
+  projectId: string;
+  pipelineExecutionId?: string;
+  title: string;
+  description: string;
+  severity: RiskLevel;
+  assignedToMembershipId?: string | null;
+}
+export interface IncidentResource {
+  id: string;
+  organization_id: string;
+  project_id: string;
+  pipeline_execution_id: string | null;
+  title: string;
+  description: string;
+  severity: RiskLevel;
+  status: IncidentStatus;
+  assigned_to_membership_id: string | null;
+  created_by_membership_id: string;
+  resolution_notes: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}

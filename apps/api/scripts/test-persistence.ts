@@ -15,7 +15,7 @@ import {
 
 loadDatabaseEnvironment();
 const mode = process.argv[2] ?? 'persistence';
-if (!['persistence', 'auth', 'e2e'].includes(mode))
+if (!['persistence', 'auth', 'business', 'e2e'].includes(mode))
   throw new Error('Suite de pruebas no admitida.');
 if (process.env.NODE_ENV === 'production')
   throw new Error('No se ejecutan fixtures en producción.');
@@ -99,7 +99,11 @@ try {
         join(dirname(require.resolve('vitest/package.json')), 'vitest.mjs'),
         'run',
         '--config',
-        mode === 'auth' ? 'vitest.identity.config.ts' : 'vitest.persistence.config.ts',
+        mode === 'auth'
+          ? 'vitest.identity.config.ts'
+          : mode === 'business'
+            ? 'vitest.business.config.ts'
+            : 'vitest.persistence.config.ts',
         ...process.argv.slice(3),
       ],
       { cwd, env, stdio: 'inherit' },

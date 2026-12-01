@@ -4,7 +4,7 @@
 
 - Documentación por fase en `docs/fase_<letra><numero>/`, con letra minúscula (por ejemplo, `docs/fase_a1/` o `docs/fase_b1/`). Documentos generales o independientes de una fase directamente en `docs/`. Aplicar esta convención en tareas futuras aunque el prompt no la repita; al mover documentos, actualizar sus referencias.
 - Archivos y carpetas: `kebab-case`; componentes exportados en `PascalCase` (por ejemplo, función `App` en `app.tsx`). Funciones/variables en `camelCase`, tipos e interfaces en `PascalCase`.
-- Módulos por capacidad en `apps/api/src/modules`. Controladores traducen HTTP; servicios futuros contendrán reglas; repositorios futuros contendrán acceso a datos. Ninguna capa empresarial debe confiar en un organization_id enviado por el cliente.
+- Módulos por capacidad en `apps/api/src/modules`. Rutas traducen HTTP; servicios de dominio contienen las reglas; Prisma transaccional e IdentityStore contienen el acceso a datos. Ninguna capa empresarial debe confiar en un organization_id enviado por el cliente.
 - Contratos comunes en shared, sin dependencias de framework, Prisma o infraestructura. No exportar secretos, modelos de persistencia completos o tipos internos indiscriminadamente.
 - `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` y verificación de símbolos sin usar activos. Evitar `any`; tratar entradas externas como `unknown` hasta validarlas.
 - Imports de tipos con `import type`. Extensiones `.js` en imports relativos NodeNext del backend/shared; alias `@/` disponible en la web para A2/shadcn/ui.
@@ -50,3 +50,9 @@ Si 3000 o 5173 están ocupados, identifica y detén tu proceso o configura otros
 La rama base es `main`. Para trabajo posterior se recomiendan ramas `feat/a2-...`, `fix/...` o `docs/...`, revisadas mediante pull request. Usar mensajes descriptivos, idealmente `feat:`, `fix:`, `test:`, `docs:` o `chore:`. Registrar cambios relevantes en `CHANGELOG.md` y decisiones/validaciones en la documentación de fase.
 
 Esta entrega no realiza commits, pushes ni cambios de remotos automáticamente. El workflow solo se ejecutará en GitHub una vez que el propietario publique los archivos y active sus eventos.
+
+## Backend empresarial A5
+
+`npm run test:business` ejecuta HTTP con cookies/CSRF y PostgreSQL real en una base temporal propia. Ejecutar los comandos de integración secuencialmente: todos generan el mismo cliente Prisma local y lanzarlos juntos puede competir por su directorio. El CI ya los secuencia. No ejecutar builds mientras una E2E usa dist.
+
+Hay seis migraciones; no modificar las anteriores. El contexto empresarial revalida sesión/rol dentro de la transacción y toma el bloqueo de organización compartido con A4. Consultar [arquitectura y privilegios A5](fase_a5/architecture-security.md), [API](fase_a5/api.md) y [pruebas](fase_a5/testing.md). Las conexiones HTTP siguen limitadas a app/auth; no usar admin/migrator en servicios.

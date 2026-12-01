@@ -16,7 +16,13 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _request, resp
 
   if (error instanceof HttpError) {
     if (error.status === 429) response.set('Retry-After', '60');
-    response.status(error.status).json({ error: { code: error.code, message: error.message } });
+    response.status(error.status).json({
+      error: {
+        code: error.code,
+        message: error.message,
+        ...(error.restrictions ? { restrictions: error.restrictions } : {}),
+      },
+    });
     return;
   }
   if (error instanceof ZodError) {

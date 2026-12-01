@@ -8,6 +8,7 @@ import {
 } from './config/auth.js';
 import { closeIdentityService } from './modules/identity/identity-service.js';
 import { RateLimiter } from './modules/identity/http-security.js';
+import { closeBusinessServices } from './modules/business/services.js';
 
 function main() {
   const config = readEnv();
@@ -44,7 +45,7 @@ function main() {
         console.error('[api] No se pudo completar el cierre.');
         process.exitCode = 1;
       }
-      void closeIdentityService()
+      void Promise.all([closeIdentityService(), closeBusinessServices()])
         .catch(() => {
           console.error('[api] No se pudo cerrar el acceso a datos.');
           process.exitCode = 1;

@@ -79,7 +79,7 @@ test('migraciones desde cero: 26 tablas, enums, 65 FK y 23 políticas FORCE RLS'
       (await admin.query('SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL'))
         .rows[0].count,
     ),
-  ).toBe(5);
+  ).toBe(6);
   expect(
     (
       await admin.query(

@@ -850,11 +850,12 @@ test('receptor no puede sustituir el rol autorizado por ADMIN en el cuerpo de ac
   expect(accepted.body.activeOrganization.role).toBe('AUDITOR');
 });
 
-test('GET no cierra sesiones y no existen endpoints simulados de recuperación o de A5/A6', async () => {
+test('GET no cierra sesiones, proyectos A5 validan entradas y recuperación/A6 siguen ausentes', async () => {
   const current = await register();
   await current.c.agent.get('/api/auth/logout').expect(404);
   await current.c.agent.get('/api/auth/me').expect(200);
-  for (const path of ['/auth/forgot-password', '/projects', '/deployment-requests'])
+  expect((await current.c.post('/api/projects', {})).status).toBe(422);
+  for (const path of ['/auth/forgot-password', '/deployment-requests'])
     expect((await current.c.post('/api' + path, {})).status).toBe(404);
 });
 

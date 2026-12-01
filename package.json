@@ -42,7 +42,8 @@
     "db:migration:status": "npm run db:migration:status --workspace @releasevantra/api --",
     "db:seed": "npm run db:seed --workspace @releasevantra/api --",
     "db:test": "npm run db:test --workspace @releasevantra/api --",
-    "test:auth": "npm run test:auth --workspace @releasevantra/api --"
+    "test:auth": "npm run test:auth --workspace @releasevantra/api --",
+    "test:business": "npm run test:business --workspace @releasevantra/api --"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
