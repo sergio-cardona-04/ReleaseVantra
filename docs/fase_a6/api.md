@@ -60,4 +60,6 @@ approve: {} o {comment:string 1–2000}; reject: {comment:string 10–2000}. can
 
 ## Errores
 
+Crear, editar o activar una política que combine requiredApprovals=0 con riskThreshold distinto de NULL o blockHighRisk=true devuelve 409 CONFLICT: «Las políticas con cero aprobaciones no pueden exigir evaluación de riesgo.». PATCH comprueba el estado completo resultante. Las políticas históricas incoherentes se pueden consultar, desactivar y reparar mediante una actualización coherente; el envío también las rechaza antes de crear una solicitud. Cero sin condiciones de riesgo conserva su comportamiento.
+
 Se conserva {error:{code,message,fields?,restrictions?}} sanitizado. 401 sin sesión; 403 sin capacidad/CSRF/Origin o SELF_APPROVAL; 404 recurso ajeno/ausente/invisible o política/permiso ausente; 409 estado/duplicado contradictorio/política activa duplicada/versión sin verificar/recursos inactivos/riesgo; 422 formato o campos no permitidos; 429 limitador; 503 dependencia no disponible. No se devuelven SQL, stack, secretos ni estados de terceros.

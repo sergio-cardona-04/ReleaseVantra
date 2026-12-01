@@ -10,6 +10,7 @@ import {
 } from '../business/context.js';
 import { patchChanges } from '../business/patch.js';
 import { pageArgs, pageResult } from '../business/validation.js';
+import { requireCoherentApprovalPolicy } from './approval-policies.rules.js';
 import type {
   createPolicySchema,
   editPolicySchema,
@@ -87,6 +88,7 @@ export class ApprovalPoliciesService {
         is_active: input.isActive,
         created_by_membership_id: context.actor.id,
       };
+      requireCoherentApprovalPolicy(data);
       await requireRiskPlan(context, data);
       const policy = await context.tx.approval_policies.create({ data });
       await event(context, 'approval_policy', policy.id, 'create', {
@@ -117,7 +119,9 @@ export class ApprovalPoliciesService {
           'block_high_risk',
         ],
       );
-      await requireRiskPlan(context, { ...current, ...patch.data });
+      const proposed = { ...current, ...patch.data };
+      requireCoherentApprovalPolicy(proposed);
+      await requireRiskPlan(context, proposed);
       if (!patch.hasChanges) return current;
       const policy = await context.tx.approval_policies.update({ where: { id }, data: patch.data });
       await event(context, 'approval_policy', id, 'edit', patch.metadata);
@@ -128,6 +132,7 @@ export class ApprovalPoliciesService {
     return this.transactions.run(identity, 'policy.manage', true, async (context) => {
       const current = missing(await context.tx.approval_policies.findFirst({ where: { id } }));
       if (active) {
+        requireCoherentApprovalPolicy(current);
         const environment = missing(
           await context.tx.environments.findFirst({ where: { id: current.environment_id } }),
         );

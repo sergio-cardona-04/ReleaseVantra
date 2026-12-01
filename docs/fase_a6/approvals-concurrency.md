@@ -2,12 +2,12 @@
 
 ## Máquina de estados
 
-| Desde                           | Hacia     | Condición                                                                      |
-| ------------------------------- | --------- | ------------------------------------------------------------------------------ |
-| PENDING_APPROVAL                | APPROVED  | Votos suficientes del snapshot y riesgo satisfecho, o cero explícito al enviar |
-| PENDING_APPROVAL                | REJECTED  | Un APPROVER ajeno rechaza con comentario de 10–2000                            |
-| PENDING_APPROVAL                | CANCELLED | Solicitante autorizado cancela con motivo permitido                            |
-| APPROVED / REJECTED / CANCELLED | Ninguno   | Terminales para A6                                                             |
+| Desde                           | Hacia     | Condición                                                                                             |
+| ------------------------------- | --------- | ----------------------------------------------------------------------------------------------------- |
+| PENDING_APPROVAL                | APPROVED  | Votos suficientes del snapshot y riesgo satisfecho, o cero explícito sin riesgo obligatorio al enviar |
+| PENDING_APPROVAL                | REJECTED  | Un APPROVER ajeno rechaza con comentario de 10–2000                                                   |
+| PENDING_APPROVAL                | CANCELLED | Solicitante autorizado cancela con motivo permitido                                                   |
+| APPROVED / REJECTED / CANCELLED | Ninguno   | Terminales para A6                                                                                    |
 
 La primera aprobación permanece pendiente si faltan votos. decided_at se fija en servidor al alcanzar un terminal y no cambia posteriormente. APPROVED no implica ejecución ni COMPLETED. Un rechazo cierra inmediatamente, conservando votos anteriores: decisión conservadora explícita ante la ausencia actual del PDF original.
 

@@ -6,7 +6,7 @@ Fecha local: 2026-11-30. Rama `feat/007-fase-a6`. Backend de solicitudes/aprobac
 
 A5 auditada en 53e59a449373af3c34ace6e64cfd8b67112b9ad4 se fusionó localmente en main mediante 4b1635756dcdff6a5f01a38ef0f1c3e8a2d3b21f. El usuario autorizó publicar ese main. Push realizado sin force; [CI remoto 46562298991](https://github.com/sergio-cardona-04/ReleaseVantra/actions/runs/46562298991) terminó con **Verificar Node 24: success** y **Verificar Node 26: success**. Solo entonces se creó feat/007-fase-a6 desde origin/main. Se conserva feat/007-fase-6a; no se eliminaron ni renombraron ramas.
 
-A6 son cambios locales sin commit, push ni merge. HEAD y origin/main conservan 4b16357. La validación remota anterior acredita A5/main, no A6. El workflow A6 queda preparado para ambas versiones, pero su CI remoto requiere autorización de publicación posterior.
+A6 ya está publicada en GitHub en la rama `feat/007-fase-a6`, commit `6e37c30ae4b436326bb06007dd6445492b7dbffb`, confirmado mediante git ls-remote. HEAD conserva ese commit; main sigue en 4b16357. El CI remoto de A6 está pendiente y la validación remota anterior acredita solamente A5/main. La corrección de coherencia de políticas de esta revisión permanece local, sin commits ni pushes adicionales y sin merge a main.
 
 ## 2. Funcionalidades y arquitectura
 
@@ -26,7 +26,7 @@ required_approvals_snapshot y policy_snapshot schemaVersion=1 congelan requisito
 
 ## 4. Máquina de estados y algoritmo
 
-PENDING_APPROVAL puede pasar a APPROVED, REJECTED o CANCELLED. Los tres resultados son terminales A6. decided_at se establece al decidir y no se reescribe. Las solicitudes inician pendientes; una política explícita de cero puede aprobar dentro de la misma transacción tras validar todos los recursos/riesgo. Se conserva cero porque el CHECK aprobado lo permite y el seed DEVELOPMENT lo usa. La ausencia de política nunca significa cero.
+PENDING_APPROVAL puede pasar a APPROVED, REJECTED o CANCELLED. Los tres resultados son terminales A6. decided_at se establece al decidir y no se reescribe. Las solicitudes inician pendientes; una política explícita de cero y sin condiciones de riesgo puede aprobar dentro de la misma transacción tras validar los recursos. Cero con riesgo obligatorio se rechaza al configurar/activar la política y al validar una histórica en el envío. Se conserva cero sin riesgo porque el CHECK aprobado lo permite y el seed DEVELOPMENT lo usa. La ausencia de política nunca significa cero.
 
 Solo APPROVER activo decide solicitudes ajenas. El servicio bloquea solicitud, comprueba solicitante y voto previo, exige pendiente y snapshot compatible, cuenta votos APPROVED, valida riesgo si completará el requisito, inserta decisión y Outbox, actualiza el resultado y confirma todo junto. Una primera aprobación no finaliza un requisito de dos. Un rechazo con comentario suficiente finaliza REJECTED y conserva decisiones anteriores.
 
@@ -50,7 +50,7 @@ ADMIN administra políticas y consulta; DEVELOPER crea/consulta sus solicitudes 
 
 Todos los eventos se insertan PENDING con actor/empresa/recurso reales en la transacción. Eventos: approval_policy.create/edit/activate/deactivate, deployment_request.submit/approve/reject/cancel y approval.approve/reject. Estados anteriores/nuevos y referencias correlacionadas se registran donde corresponden. No se copian títulos, justificaciones, comentarios, cuerpos HTTP, hashes, tokens, cookies, contraseñas o secretos. Reintentos no duplican eventos. No hay publicación DynamoDB ni worker. [Payloads](outbox.md).
 
-## 7. Pruebas reales locales
+## 7. Pruebas reales locales de la implementación inicial
 
 Node 26.10.0, npm 11.19.1 y PostgreSQL 17.12. Bases UUID temporales independientes y conexiones autorizadas específicas; las siete migraciones se prueban desde cero. Seed repetido únicamente en bases temporales. No se ejecutan generadores Prisma simultáneos.
 
@@ -82,4 +82,34 @@ No hay GitHub App/OAuth, instalaciones/repositorios/workflows reales, verificaci
 
 Riesgo: se capturan parámetros y solo se utiliza evidencia existente e inmutable de la solicitud cuando su contrato/fecha/beneficio/score/acción permiten aprobar. Ausencia o bloqueo impide confirmar el voto final. Los casos de evidencia son fixtures explícitos, sin motor ni puntuaciones ficticias en desarrollo. Revocar permiso bloquea nuevos envíos sin reescribir snapshots; A8 deberá revalidar todo antes de ejecutar.
 
-A7 puede aportar recursos legítimos/verificación remota; A8 deberá revalidar permisos, operador, recursos y cuotas antes de operar; A9 publicará Outbox; A10 conectará pantallas. Nada de ello se afirma implementado aquí. La implementación A6 queda para revisión local, sin publicación automática.
+A7 puede aportar recursos legítimos/verificación remota; A8 deberá revalidar permisos, operador, recursos y cuotas antes de operar; A9 publicará Outbox; A10 conectará pantallas. Nada de ello se afirma implementado aquí. La base A6 está publicada con CI remoto pendiente; esta corrección se entrega para revisión local sin publicación adicional.
+
+## 9. Corrección de coherencia: cero aprobaciones y riesgo obligatorio
+
+Reproducción real sobre la base publicada 6e37c30: una prueba diagnóstica HTTP/PostgreSQL creó una política con requiredApprovals=0, riskThreshold=0 y blockHighRisk=true (201). El envío posterior devolvió 409 «Falta evidencia vigente de evaluación de riesgo.». La prueba comprobó cero solicitudes/evaluaciones y ningún Outbox adicional confirmado tras el rollback. Comando: `npm run test:approvals -- -t 'reproducción:'`; resultado 1/1 diagnóstica aprobada y 87 casos no seleccionados. Se confirmó la incoherencia sin aprobar de forma insegura ni introducir datos en desarrollo. La diagnóstica se sustituyó por regresiones de comportamiento corregido; las 87 pruebas originales se conservan.
+
+La regla compartida requireCoherentApprovalPolicy rechaza con 409 CONFLICT «Las políticas con cero aprobaciones no pueden exigir evaluación de riesgo.» cuando required_approvals=0 y risk_threshold no es NULL o block_high_risk es true. El umbral cero también exige riesgo. Se aplica dentro de BusinessTransactions al crear (activa o inactiva), al editar el resultado completo persistido+PATCH y al activar, antes del retorno idempotente si ya estaba activa. DeploymentRequestsService valida también la política vigente antes de crear solicitud, snapshot o evento. Las comprobaciones de riesgo y sus garantías anteriores permanecen.
+
+Históricos: se mantienen lectura y desactivación para políticas incoherentes, pero no activación, PATCH que deje la combinación ni uso en nuevos envíos. La reparación es explícita mediante un PATCH atómico: aumentar aprobaciones o limpiar todas las condiciones de riesgo. Las solicitudes/snapshots históricos permanecen intactos. Políticas DEVELOPMENT de cero sin riesgo siguen aprobando con sus eventos submit/approve y sin generar evaluaciones o ejecuciones. Las políticas con una o más aprobaciones pueden conservar riesgo; la aprobación final continúa exigiendo evidencia válida.
+
+No se añaden ni alteran migraciones, schema, restricciones SQL, seeds o datos de desarrollo. No es necesaria una restricción PostgreSQL adicional para esta corrección funcional: se valida en los cuatro puntos empresariales, incluidos históricos que pudieran haberse insertado por SQL, y se conserva la posibilidad de desactivar/reparar sin actualizar filas automáticamente. La compatibilidad se verificó con una consulta de solo lectura: cero políticas incoherentes en desarrollo. Continúan siete migraciones, 26 tablas y 55 filas; no se ejecutó db:migrate, db:seed ni una reparación sobre desarrollo.
+
+Cobertura añadida: 38 regresiones de integración, total 125 A6. Veinte combinaciones de creación activa/inactiva, nueve PATCH y nueve casos históricos verifican aceptación/rechazo, umbral 0, estado combinado, activación repetida, desactivación, reparación, idempotencia, filas/updated_at y eventos sin cambios ante rechazo, PENDING en cambios confirmados y snapshots anteriores intactos. No cambian RBAC, RLS, orden de bloqueos, lógica de decisiones ni Outbox.
+
+Resultados reales de la corrección (Node 26.10.0/npm 11.19.1/PostgreSQL 17.12, sin atribuir estos resultados a CI remoto):
+
+| Comando                  | Resultado de esta revisión                                               |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `npm run check`          | Aprobado: formato, ESLint, TypeScript, 37 pruebas y build shared/API/web |
+| `npm run db:test`        | 49/49 aprobadas                                                          |
+| `npm run test:auth`      | 44/44 aprobadas                                                          |
+| `npm run test:business`  | 84/84 aprobadas                                                          |
+| `npm run test:approvals` | 125/125 aprobadas (87 existentes + 38 nuevas)                            |
+
+Las suites se ejecutaron secuencialmente y aplicaron las siete migraciones exclusivamente en sus bases temporales. Las suites de regresión A1–A5 y el frontend no se modificaron para obtener estos resultados.
+
+E2E de esta revisión: `npm run test:e2e -- --workers=2 --config=.local/playwright.a6.config.ts`, **44/44 aprobadas** en Chromium, 1,4 minutos. Se reutilizó la configuración local ignorada de API 3001/proxy 5173 para conservar el túnel SSH del usuario en 3000; no se modificaron los tests ni la configuración E2E versionada.
+
+Total final de la corrección: **383 pruebas aprobadas** = 37 unitarias/HTTP + 49 persistencia + 44 autenticación + 84 negocio A5 + 125 A6 + 44 E2E. git diff --check y formato aprobados. El resultado diagnóstico anterior no se suma al total de regresión. No se ejecutó ni se acredita CI remoto para estos cambios locales.
+
+Verificación final de desarrollo: mismas 26 tablas, 55 filas y SHA-256 `9c3172e79ad45d99a1b677d40bb25b4ac0e9d826f6773abee1bce4b8e269cf86`; cero políticas incoherentes tanto antes como después. No quedaron bases temporales releasevantra_test_*. Las siete migraciones, seeds, schema Prisma, frontend, contratos compartidos, workflow y suites históricas conservan su contenido respecto de 6e37c30. HEAD sigue en 6e37c30; esta corrección no tiene commit, push ni merge adicionales.

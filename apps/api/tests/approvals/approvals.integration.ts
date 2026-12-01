@@ -783,6 +783,203 @@ test('cero aprobaciones solo aprueba mediante política explícita y recursos VE
   expect(await events(r.id)).toHaveLength(2);
   expect((await decide(approver, r.id)).status).toBe(409);
 });
+
+const coherenceMessage =
+  'Las políticas con cero aprobaciones no pueden exigir evaluación de riesgo.';
+const riskConfigurations = [
+  { riskThreshold: null, blockHighRisk: false },
+  { riskThreshold: 0, blockHighRisk: false },
+  { riskThreshold: 50, blockHighRisk: false },
+  { riskThreshold: null, blockHighRisk: true },
+  { riskThreshold: 0, blockHighRisk: true },
+] as const;
+const policyRow = async (id: string) =>
+  (await admin.query('SELECT * FROM approval_policies WHERE id=$1', [id])).rows[0];
+const policyAndEventCounts = async () =>
+  (
+    await admin.query(
+      'SELECT (SELECT count(*) FROM approval_policies) policies,(SELECT count(*) FROM outbox_events) events',
+    )
+  ).rows[0];
+
+test.each(
+  [0, 1].flatMap((requiredApprovals) =>
+    [true, false].flatMap((isActive) =>
+      riskConfigurations.map((risk) => ({ requiredApprovals, isActive, ...risk })),
+    ),
+  ),
+)('coherencia al crear políticas activas/inactivas: %j', async (configuration) => {
+  const f = await graph();
+  await ok(owner.c.send('post', `/api/approval-policies/${f.policy.id}/deactivate`, {}));
+  const before = await policyAndEventCounts();
+  const response = await owner.c.send('post', '/api/approval-policies', {
+    environmentId: f.environment.id,
+    ...configuration,
+  });
+  const coherent =
+    configuration.requiredApprovals > 0 ||
+    (configuration.riskThreshold === null && !configuration.blockHighRisk);
+  expect(response.status, JSON.stringify(response.body)).toBe(coherent ? 201 : 409);
+  if (!coherent) {
+    expect(response.body.error).toMatchObject({ code: 'CONFLICT', message: coherenceMessage });
+    expect(await policyAndEventCounts()).toEqual(before);
+    return;
+  }
+  expect(response.body).toMatchObject({
+    required_approvals: configuration.requiredApprovals,
+    risk_threshold: configuration.riskThreshold,
+    block_high_risk: configuration.blockHighRisk,
+    is_active: configuration.isActive,
+  });
+  expect(await events(response.body.id)).toHaveLength(1);
+  expect((await events(response.body.id))[0]).toMatchObject({ status: 'PENDING' });
+  await ok(owner.c.send('post', `/api/approval-policies/${response.body.id}/activate`, {}));
+});
+
+test.each([
+  { initial: 0, risk: {}, patch: { riskThreshold: 0 }, expected: 409 },
+  { initial: 0, risk: {}, patch: { blockHighRisk: true }, expected: 409 },
+  { initial: 1, risk: { riskThreshold: 0 }, patch: { requiredApprovals: 0 }, expected: 409 },
+  { initial: 1, risk: { blockHighRisk: true }, patch: { requiredApprovals: 0 }, expected: 409 },
+  {
+    initial: 1,
+    risk: { riskThreshold: 50, blockHighRisk: true },
+    patch: { requiredApprovals: 0, riskThreshold: null },
+    expected: 409,
+  },
+  {
+    initial: 0,
+    risk: {},
+    patch: { requiredApprovals: 1, riskThreshold: 0, blockHighRisk: true },
+    expected: 200,
+  },
+  {
+    initial: 1,
+    risk: { riskThreshold: 0, blockHighRisk: true },
+    patch: { requiredApprovals: 0, riskThreshold: null, blockHighRisk: false },
+    expected: 200,
+  },
+  { initial: 1, risk: {}, patch: { requiredApprovals: 0 }, expected: 200 },
+  { initial: 0, risk: {}, patch: { riskThreshold: null, blockHighRisk: false }, expected: 200 },
+])('coherencia de PATCH con estado combinado: %j', async ({ initial, risk, patch, expected }) => {
+  const f = await graph(initial, owner, risk),
+    historicalRequest = await submit(f);
+  const before = await policyRow(f.policy.id),
+    previousEvents = await events(f.policy.id);
+  const previousRequest = await row(historicalRequest.id),
+    previousRequestEvents = await events(historicalRequest.id);
+  const response = await owner.c.send('patch', `/api/approval-policies/${f.policy.id}`, patch);
+  expect(response.status, JSON.stringify(response.body)).toBe(expected);
+  if (expected === 409) {
+    expect(response.body.error.message).toBe(coherenceMessage);
+    expect(await policyRow(f.policy.id)).toEqual(before);
+    expect(await events(f.policy.id)).toEqual(previousEvents);
+  } else {
+    const updated = await policyRow(f.policy.id);
+    expect(
+      updated.required_approvals > 0 ||
+        (updated.risk_threshold === null && !updated.block_high_risk),
+    ).toBe(true);
+    // Repeating the complete valid PATCH must still avoid writes and events.
+    const updatedEvents = await events(f.policy.id);
+    expect(
+      (await owner.c.send('patch', `/api/approval-policies/${f.policy.id}`, patch)).status,
+    ).toBe(200);
+    expect(await policyRow(f.policy.id)).toEqual(updated);
+    expect(await events(f.policy.id)).toEqual(updatedEvents);
+    expect(updatedEvents.every((event) => event.status === 'PENDING')).toBe(true);
+  }
+  expect(await row(historicalRequest.id)).toEqual(previousRequest);
+  expect(await events(historicalRequest.id)).toEqual(previousRequestEvents);
+});
+
+test.each(
+  riskConfigurations
+    .slice(1)
+    .flatMap((risk) => [true, false].map((isActive) => ({ ...risk, isActive }))),
+)(
+  'coherencia histórica: consultar/desactivar/reparar sin activar ni utilizar configuración inválida %j',
+  async ({ riskThreshold, blockHighRisk, isActive }) => {
+    const f = await graph(0),
+      oldRequest = await submit(f);
+    const oldSnapshot = await row(oldRequest.id);
+    // Legacy rows are simulated only in this isolated database; no migration or development UPDATE.
+    await admin.query(
+      'UPDATE approval_policies SET risk_threshold=$1,block_high_risk=$2,is_active=$3 WHERE id=$4',
+      [riskThreshold, blockHighRisk, isActive, f.policy.id],
+    );
+    const before = await policyRow(f.policy.id),
+      previousEvents = await events(f.policy.id);
+    await owner.c.agent.get('/api/approval-policies/' + f.policy.id).expect(200);
+    for (const response of [
+      await owner.c.send('post', `/api/approval-policies/${f.policy.id}/activate`, {}),
+      await owner.c.send('patch', `/api/approval-policies/${f.policy.id}`, {
+        requireOperator: false,
+      }),
+      await owner.c.send('patch', `/api/approval-policies/${f.policy.id}`, {
+        requiredApprovals: 0,
+      }),
+    ]) {
+      expect(response.status).toBe(409);
+      expect(response.body.error.message).toBe(coherenceMessage);
+    }
+    expect(await policyRow(f.policy.id)).toEqual(before);
+    expect(await events(f.policy.id)).toEqual(previousEvents);
+    if (isActive) {
+      const counts = (
+        await admin.query(
+          'SELECT (SELECT count(*) FROM deployment_requests) requests,(SELECT count(*) FROM outbox_events) events',
+        )
+      ).rows[0];
+      const response = await developer.c.send('post', '/api/deployment-requests', f.body);
+      expect(response.status).toBe(409);
+      expect(response.body.error.message).toBe(coherenceMessage);
+      expect(
+        (
+          await admin.query(
+            'SELECT (SELECT count(*) FROM deployment_requests) requests,(SELECT count(*) FROM outbox_events) events',
+          )
+        ).rows[0],
+      ).toEqual(counts);
+    }
+    await ok(owner.c.send('post', `/api/approval-policies/${f.policy.id}/deactivate`, {}));
+    await ok(
+      owner.c.send('patch', `/api/approval-policies/${f.policy.id}`, { requiredApprovals: 1 }),
+    );
+    await ok(owner.c.send('post', `/api/approval-policies/${f.policy.id}/activate`, {}));
+    expect((await submit(f)).status).toBe('PENDING_APPROVAL');
+    expect(await row(oldRequest.id)).toEqual(oldSnapshot);
+  },
+);
+
+test('coherencia histórica: limpiar ambas condiciones permite conservar cero y aprobar sin riesgo', async () => {
+  const f = await graph(0);
+  await admin.query(
+    'UPDATE approval_policies SET risk_threshold=0,block_high_risk=true WHERE id=$1',
+    [f.policy.id],
+  );
+  expect(
+    (await owner.c.send('patch', `/api/approval-policies/${f.policy.id}`, { riskThreshold: null }))
+      .status,
+  ).toBe(409);
+  const repaired = await ok(
+    owner.c.send('patch', `/api/approval-policies/${f.policy.id}`, {
+      riskThreshold: null,
+      blockHighRisk: false,
+    }),
+  );
+  expect(repaired.required_approvals).toBe(0);
+  const request = await submit(f);
+  expect(request.status).toBe('APPROVED');
+  expect(await events(request.id)).toHaveLength(2);
+  expect(
+    (
+      await admin.query('SELECT count(*) FROM risk_assessments WHERE deployment_request_id=$1', [
+        request.id,
+      ])
+    ).rows[0].count,
+  ).toBe('0');
+});
 test('riesgo sin evidencia bloquea aprobación final sin inventar evaluaciones', async () => {
   const f = await graph(1, owner, { riskThreshold: 50, blockHighRisk: true }),
     r = await submit(f);

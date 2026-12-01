@@ -2,7 +2,7 @@
 
 ## Base verificada y alcance
 
-A5 auditada (`53e59a4`) se integró en main mediante `4b16357`. Se publicó main con autorización explícita. Los trabajos **Verificar Node 24** y **Verificar Node 26** terminaron success en [CI 46562298991](https://github.com/sergio-cardona-04/ReleaseVantra/actions/runs/46562298991), antes de iniciar A6. Se creó `feat/007-fase-a6` desde ese main; se conserva la rama previa `feat/007-fase-6a`. A6 permanece local, sin commit, push ni merge.
+A5 auditada (`53e59a4`) se integró en main mediante `4b16357`. Se publicó main con autorización explícita. Los trabajos **Verificar Node 24** y **Verificar Node 26** terminaron success en [CI 46562298991](https://github.com/sergio-cardona-04/ReleaseVantra/actions/runs/46562298991), antes de iniciar A6. Se creó `feat/007-fase-a6` desde ese main; se conserva la rama previa `feat/007-fase-6a`. A6 ya está publicada en GitHub en `6e37c30`; su CI remoto permanece pendiente. La corrección de coherencia de políticas es local, sin nuevos commits, pushes ni merge.
 
 ## Flujo y módulos
 

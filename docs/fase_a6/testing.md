@@ -25,7 +25,9 @@ test-persistence.ts agrega modo approvals con vitest.approvals.config.ts. El run
 
 ## Cobertura A6
 
-87 casos HTTP/PostgreSQL reales, sin mocks de persistencia: políticas y roles, validación numérica/campos/identidad, única activa y activación, ausencia/inactividad, envío y datos canónicos, estados y relaciones GitHub, VERIFIED, permiso y ref, autoridad falsa, idempotencia y folios concurrentes, aislamiento por empresa/actor, votos, rechazo/comentarios, cambio de rol y autoaprobación, cancelación, terminales y snapshots.
+125 casos HTTP/PostgreSQL reales, sin mocks de persistencia: políticas y roles, validación numérica/campos/identidad, única activa y activación, ausencia/inactividad, envío y datos canónicos, estados y relaciones GitHub, VERIFIED, permiso y ref, autoridad falsa, idempotencia y folios concurrentes, aislamiento por empresa/actor, votos, rechazo/comentarios, cambio de rol y autoaprobación, cancelación, terminales y snapshots.
+
+La corrección de coherencia agrega 38 casos: 20 combinaciones de creación activa/inactiva (cero/uno, sin riesgo/umbral 0/umbral positivo/bloqueo/ambos), nueve PATCH con validación del estado completo y ocho políticas históricas activas/inactivas más una reparación que conserva cero limpiando ambas condiciones. Se verifican 409 explícitos, filas/updated_at/Outbox sin cambios ante rechazo, activación repetida de una histórica inválida, desactivación y reparación autorizadas, bloqueo de envío antes de persistir y snapshots históricos intactos. El comportamiento DEVELOPMENT de cero sin riesgo se conserva.
 
 Concurrencia: dos aprobadores, doble clic, aprobación/rechazo, cancelación/aprobación final, actualización de política/envío, revocación/decisión, múltiples folios y reintentos simultáneos. Riesgo: ausencia, evidencia de fixture permitida/bloqueante y beneficio Enterprise. SQL: campos históricos inmutables, permisos mínimos, RLS, decisiones terminales y preservación de identidad. Rollback: políticas, envío, voto final y cancelación, después de observar Outbox en la transacción.
 
@@ -35,6 +37,6 @@ Los repositorios, instalaciones, workflows, versiones VERIFIED y evaluaciones de
 
 Se mantienen todas las pruebas A1–A5. La prueba A3 solo actualiza seis a siete migraciones, conservando conteos de 26 tablas, 65 FK y 23 tablas FORCE RLS. La prueba A4 deja de esperar 404 en deployment-requests y comprueba que ADMIN recibe 403 al intentar crear; logout por GET y recuperación ausente siguen comprobados. No se eliminan ni debilitan pruebas para obtener verde. El frontend y E2E A2 siguen sin cambios.
 
-El workflow conserva Node 24/26 y añade test:approvals después de test:business, antes de Playwright; sin credenciales externas ni costos AWS/GitHub. A5/main tiene ambos trabajos remotos success en [46562298991](https://github.com/sergio-cardona-04/ReleaseVantra/actions/runs/46562298991). Esa evidencia no valida A6: A6 sigue local y requiere autorización de publicación para ejecutar su propio CI.
+El workflow conserva Node 24/26 y añade test:approvals después de test:business, antes de Playwright; sin credenciales externas ni costos AWS/GitHub. A5/main tiene ambos trabajos remotos success en [46562298991](https://github.com/sergio-cardona-04/ReleaseVantra/actions/runs/46562298991). Esa evidencia no valida A6: la rama A6 ya está publicada en 6e37c30, pero su CI remoto está pendiente. La corrección actual no se ha publicado ni recibió nuevos commits.
 
 Resultados finales, incidencias y comprobación de datos en el [informe A6](a6-report.md).

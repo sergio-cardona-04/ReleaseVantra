@@ -13,6 +13,7 @@ import { pageArgs, pageResult, type Page } from '../business/validation.js';
 import { createVersionSchema } from '../versions/versions.validation.js';
 import { policySnapshotSchema } from '../approval-policies/approval-policies.validation.js';
 import { requireRiskPlan } from '../approval-policies/approval-policies.service.js';
+import { requireCoherentApprovalPolicy } from '../approval-policies/approval-policies.rules.js';
 import { requestOf, requestVisibility, requireRiskEvidence } from './request-context.js';
 import type {
   createRequestSchema,
@@ -142,6 +143,7 @@ export class DeploymentRequestsService {
         }),
       );
       if (!policy.prevent_self_approval) conflict('La política debe impedir autoaprobaciones.');
+      requireCoherentApprovalPolicy(policy);
       await requireRiskPlan(context, policy);
       const snapshot = policySnapshotSchema.parse({
         schemaVersion: 1,
