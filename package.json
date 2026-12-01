@@ -44,7 +44,9 @@
     "db:test": "npm run db:test --workspace @releasevantra/api --",
     "test:auth": "npm run test:auth --workspace @releasevantra/api --",
     "test:business": "npm run test:business --workspace @releasevantra/api --",
-    "test:approvals": "npm run test:approvals --workspace @releasevantra/api --"
+    "test:approvals": "npm run test:approvals --workspace @releasevantra/api --",
+    "test:github": "npm run test:github --workspace @releasevantra/api --",
+    "test:github:real": "npm run test:github:real --workspace @releasevantra/api --"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

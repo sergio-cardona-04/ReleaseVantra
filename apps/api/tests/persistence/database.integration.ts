@@ -57,13 +57,13 @@ const denied = async (operation: Promise<unknown>, code: string) => {
   await expect(operation).rejects.toMatchObject({ code });
 };
 
-test('migraciones desde cero: 26 tablas, enums, 65 FK y 23 políticas FORCE RLS', async () => {
+test('migraciones desde cero: 27 tablas, enums, 68 FK y 24 políticas FORCE RLS', async () => {
   const tables = await admin.query(
     "SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class JOIN pg_namespace n ON n.oid=relnamespace WHERE n.nspname='public' AND relkind='r' AND relname<>'_prisma_migrations'",
   );
-  expect(tables.rows).toHaveLength(26);
+  expect(tables.rows).toHaveLength(27);
   expect(tables.rows.filter((row) => row.relrowsecurity && row.relforcerowsecurity)).toHaveLength(
-    23,
+    24,
   );
   expect(
     Number(
@@ -73,13 +73,13 @@ test('migraciones desde cero: 26 tablas, enums, 65 FK y 23 políticas FORCE RLS'
         )
       ).rows[0].count,
     ),
-  ).toBe(65);
+  ).toBe(68);
   expect(
     Number(
       (await admin.query('SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL'))
         .rows[0].count,
     ),
-  ).toBe(7);
+  ).toBe(8);
   expect(
     (
       await admin.query(

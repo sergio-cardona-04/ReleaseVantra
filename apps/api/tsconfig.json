@@ -15,6 +15,7 @@
     "prisma/**/*.ts",
     "scripts/**/*.ts",
     "vitest.identity.config.ts",
-    "vitest.approvals.config.ts"
+    "vitest.approvals.config.ts",
+    "vitest.github.config.ts"
   ]
 }

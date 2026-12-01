@@ -18,7 +18,9 @@
     "db:test": "npm run db:generate && node --import tsx scripts/test-persistence.ts",
     "test:auth": "npm run db:generate && node --import tsx scripts/test-persistence.ts auth",
     "test:business": "npm run db:generate && node --import tsx scripts/test-persistence.ts business",
-    "test:approvals": "npm run db:generate && node --import tsx scripts/test-persistence.ts approvals"
+    "test:approvals": "npm run db:generate && node --import tsx scripts/test-persistence.ts approvals",
+    "test:github": "npm run db:generate && node --import tsx scripts/test-persistence.ts github",
+    "test:github:real": "node --env-file-if-exists=.env --import tsx scripts/github-smoke.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",
@@ -27,6 +29,7 @@
     "@releasevantra/shared": "0.1.0",
     "express": "5.3.0",
     "pg": "8.23.1",
+    "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -15,7 +15,18 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _request, resp
   }
 
   if (error instanceof HttpError) {
-    if (error.status === 429) response.set('Retry-After', '60');
+    if (
+      error.status === 429 ||
+      ('retryAfter' in error && typeof error.retryAfter === 'number' && error.retryAfter > 0)
+    )
+      response.set(
+        'Retry-After',
+        String(
+          'retryAfter' in error && typeof error.retryAfter === 'number' && error.retryAfter > 0
+            ? error.retryAfter
+            : 60,
+        ),
+      );
     response.status(error.status).json({
       error: {
         code: error.code,

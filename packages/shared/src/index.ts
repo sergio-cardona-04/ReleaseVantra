@@ -282,3 +282,100 @@ export interface ApprovalResult {
   request: DeploymentRequestResource;
 }
 export type CancellationReason = 'SUPERSEDED' | 'INCORRECT_REQUEST' | 'NO_LONGER_NEEDED';
+
+/** A7: external GitHub BIGINT identifiers always travel as decimal strings. */
+export type GitHubExternalId = string;
+export type GitHubInstallationStatus = 'ACTIVE' | 'SUSPENDED' | 'REMOVED';
+export type GitHubRepositoryStatus = 'ACTIVE' | 'INACCESSIBLE' | 'UNLINKED';
+export interface GitHubConnectionInput {
+  installationId: GitHubExternalId;
+}
+export interface GitHubConnectionStart {
+  authorizationUrl: string;
+  installationUrl: string;
+  expiresIn: number;
+}
+export interface GitHubInstallationResource {
+  id: string;
+  organization_id: string;
+  github_installation_id: GitHubExternalId;
+  github_account_id: GitHubExternalId;
+  github_account_login: string;
+  github_account_type: 'USER' | 'ORGANIZATION';
+  status: GitHubInstallationStatus;
+  installed_at: string;
+  suspended_at: string | null;
+  last_sync_at: string | null;
+  linked_by_github_user_id: GitHubExternalId | null;
+  integration_revision: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface GitHubDiscoveredRepository {
+  id: GitHubExternalId;
+  name: string;
+  owner: string;
+  fullName: string;
+  defaultBranch: string;
+  visibility: 'public' | 'private' | 'internal';
+  accessible: boolean;
+}
+export interface GitHubRepositoryInput {
+  installationId: string;
+  repositoryId: GitHubExternalId;
+}
+export interface GitHubRepositoryResource {
+  id: string;
+  organization_id: string;
+  installation_id: string;
+  project_id: string;
+  github_repository_id: GitHubExternalId;
+  owner_login: string;
+  name: string;
+  full_name: string;
+  default_branch: string;
+  visibility: 'PUBLIC' | 'PRIVATE' | 'INTERNAL';
+  status: GitHubRepositoryStatus;
+  last_sync_at: string | null;
+  integration_revision: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface GitHubWorkflowResource {
+  id: string;
+  organization_id: string;
+  repository_id: string;
+  github_workflow_id: GitHubExternalId;
+  name: string;
+  file_path: string;
+  github_state: string;
+  supports_dispatch: boolean;
+  is_authorized: boolean;
+  last_sync_at: string | null;
+  dispatch_evidence: { reason: string; branchCommit?: string; checkedAt?: string } | null;
+  integration_revision: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface WorkflowEnvironmentPermissionResource {
+  id: string;
+  organization_id: string;
+  workflow_id: string;
+  environment_id: string;
+  is_enabled: boolean;
+  created_at: string;
+}
+export interface GitHubVerificationEvidence {
+  policy: 'EXACT_REF_V1';
+  checkedAt: string;
+  repositoryId: GitHubExternalId;
+  commitSha: string;
+  sourceRef: string;
+  resolvedSha: string | null;
+  reason: string;
+}
+export interface GitHubVerificationResource {
+  id: string;
+  verification_status: 'PENDING' | 'VERIFIED' | 'INVALID';
+  verification_evidence: GitHubVerificationEvidence | null;
+}

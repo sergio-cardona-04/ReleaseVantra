@@ -99,9 +99,12 @@ export class VersionsService {
       await activeProject(context, version.project_id);
       if (await context.tx.deployment_requests.count({ where: { version_id: id } }))
         conflict('Una versión utilizada conserva sus metadatos históricos.');
-      const { data, metadata, hasChanges } = patchChanges(version, {
-        release_notes: input.releaseNotes ?? null,
-      });
+      const { data, metadata, hasChanges } = patchChanges(
+        { release_notes: version.release_notes },
+        {
+          release_notes: input.releaseNotes ?? null,
+        },
+      );
       if (!hasChanges) return version;
       const result = await context.tx.versions.update({
         where: { id },

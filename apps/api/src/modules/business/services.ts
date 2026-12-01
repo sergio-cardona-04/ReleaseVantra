@@ -12,8 +12,14 @@ import { IncidentsService } from '../incidents/incidents.service.js';
 import { ApprovalPoliciesService } from '../approval-policies/approval-policies.service.js';
 import { DeploymentRequestsService } from '../deployment-requests/deployment-requests.service.js';
 import { ApprovalsService } from '../approvals/approvals.service.js';
+import { GitHubService } from '../github/github.service.js';
+import type { GitHubClient } from '../github/github.client.js';
 
-export function createBusinessServices(transactions: BusinessTransactions, store: IdentityStore) {
+export function createBusinessServices(
+  transactions: BusinessTransactions,
+  store: IdentityStore,
+  githubClient?: GitHubClient,
+) {
   return {
     members: new MembershipsService(store),
     subscriptions: new SubscriptionsService(transactions, store),
@@ -24,6 +30,7 @@ export function createBusinessServices(transactions: BusinessTransactions, store
     policies: new ApprovalPoliciesService(transactions),
     requests: new DeploymentRequestsService(transactions),
     approvals: new ApprovalsService(transactions),
+    github: new GitHubService(transactions, githubClient ? () => githubClient : undefined),
   };
 }
 export type BusinessServices = ReturnType<typeof createBusinessServices>;

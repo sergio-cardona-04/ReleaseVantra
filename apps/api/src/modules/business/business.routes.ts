@@ -10,6 +10,12 @@ import { RateLimiter, requireCsrf } from '../identity/http-security.js';
 import { getBusinessServices, type BusinessServices } from './services.js';
 import { emptySchema, idSchema, pageSchema, text } from './validation.js';
 import {
+  startConnectionSchema,
+  callbackSchema,
+  linkRepositorySchema,
+  environmentPermissionSchema,
+} from '../github/github.validation.js';
+import {
   createPolicySchema,
   editPolicySchema,
   listPoliciesSchema,
@@ -51,7 +57,7 @@ export function businessRouter(
   const service = () => provided ?? getBusinessServices();
   const id = (request: Request) => idSchema.parse(request.params.id);
   function route(
-    method: 'get' | 'post' | 'patch',
+    method: 'get' | 'post' | 'patch' | 'put',
     path: string,
     capability: Capability,
     handler: (request: Request, response: Response) => Promise<unknown>,
@@ -285,5 +291,96 @@ export function businessRouter(
       rejectSchema.parse(r.body).comment,
     ),
   );
+  route('post', '/github/connect/start', 'github.manage', (r) =>
+    service().github.connection.start(
+      identityOf(r),
+      startConnectionSchema.parse(r.body).installationId,
+    ),
+  );
+  // OAuth GET is protected by the one-use state + PKCE, not a custom CSRF header from GitHub.
+  router.get(
+    '/github/connect/callback',
+    authenticate(config, identity),
+    requireCapability('github.manage'),
+    limiter.middleware('github-callback', 30, 60000),
+    async (r, s) => {
+      const input = callbackSchema.parse(r.query);
+      s.json(await service().github.connection.callback(identityOf(r), input.state, input.code));
+    },
+  );
+  route('get', '/github/installations', 'github.read', (r) =>
+    service().github.listInstallations(identityOf(r), pageSchema.parse(r.query)),
+  );
+  route('get', '/github/installations/:id', 'github.read', (r) => {
+    emptySchema.parse(r.query);
+    return service().github.detailInstallation(identityOf(r), id(r));
+  });
+  route('post', '/github/installations/:id/sync', 'github.manage', (r) => {
+    emptySchema.parse(r.body);
+    return service().github.syncInstallation(identityOf(r), id(r));
+  });
+  route('post', '/github/installations/:id/unlink', 'github.manage', (r) => {
+    emptySchema.parse(r.body);
+    return service().github.unlinkInstallation(identityOf(r), id(r));
+  });
+  route('get', '/github/installations/:id/repositories', 'github.read', (r) => {
+    emptySchema.parse(r.query);
+    return service().github.discoverRepositories(identityOf(r), id(r));
+  });
+  route('get', '/github/repositories', 'github.read', (r) =>
+    service().github.listRepositories(identityOf(r), pageSchema.parse(r.query)),
+  );
+  route('get', '/projects/:id/github-repository', 'github.read', (r) => {
+    emptySchema.parse(r.query);
+    return service().github.projectRepository(identityOf(r), id(r));
+  });
+  route('post', '/projects/:id/github-repository', 'github.manage', (r) => {
+    const input = linkRepositorySchema.parse(r.body);
+    return service().github.linkRepository(
+      identityOf(r),
+      id(r),
+      input.installationId,
+      input.repositoryId,
+    );
+  });
+  route('post', '/github/repositories/:id/sync', 'github.manage', (r) => {
+    emptySchema.parse(r.body);
+    return service().github.syncRepository(identityOf(r), id(r));
+  });
+  route('post', '/github/repositories/:id/unlink', 'github.manage', (r) => {
+    emptySchema.parse(r.body);
+    return service().github.unlinkRepository(identityOf(r), id(r));
+  });
+  route('get', '/github/repositories/:id/workflows', 'github.read', (r) =>
+    service().github.workflows(identityOf(r), id(r), pageSchema.parse(r.query)),
+  );
+  route('post', '/github/repositories/:id/workflows/sync', 'github.manage', (r) => {
+    emptySchema.parse(r.body);
+    return service().github.syncWorkflows(identityOf(r), id(r));
+  });
+  for (const action of ['authorize', 'deauthorize'] as const)
+    route('post', `/github/workflows/:id/${action}`, 'github.manage', (r) => {
+      emptySchema.parse(r.body);
+      return service().github.authorizeWorkflow(identityOf(r), id(r), action === 'authorize');
+    });
+  route('get', '/github/workflows/:id/environments', 'github.read', (r) => {
+    return service().github.environments(identityOf(r), id(r), pageSchema.parse(r.query));
+  });
+  route('put', '/github/workflows/:id/environments/:environmentId', 'github.manage', (r) =>
+    service().github.setEnvironment(
+      identityOf(r),
+      id(r),
+      idSchema.parse(r.params.environmentId),
+      environmentPermissionSchema.parse(r.body).isEnabled,
+    ),
+  );
+  route('post', '/versions/:id/verify', 'version.verify', (r) => {
+    emptySchema.parse(r.body);
+    return service().github.verifyVersion(identityOf(r), id(r));
+  });
+  route('get', '/versions/:id/verification', 'version.read', (r) => {
+    emptySchema.parse(r.query);
+    return service().github.verification(identityOf(r), id(r));
+  });
   return router;
 }
