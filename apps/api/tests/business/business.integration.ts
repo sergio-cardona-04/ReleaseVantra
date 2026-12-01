@@ -9,10 +9,17 @@ import { createDatabaseClient } from '../../src/infrastructure/database/client.j
 import { IdentityService } from '../../src/modules/identity/identity-service.js';
 import { IdentityStore } from '../../src/modules/identity/identity-store.js';
 import { RateLimiter } from '../../src/modules/identity/http-security.js';
-import { createBusinessServices } from '../../src/modules/business/services.js';
-import { BusinessTransactions } from '../../src/modules/business/context.js';
+import {
+  createBusinessServices,
+  type BusinessServices,
+} from '../../src/modules/business/services.js';
+import {
+  BusinessTransactions,
+  conflict,
+  type BusinessContext,
+} from '../../src/modules/business/context.js';
 import { tokenHash } from '../../src/modules/identity/tokens.js';
-import type { AuthenticatedRequest } from '../../src/modules/identity/rbac.js';
+import type { AuthenticatedRequest, Capability } from '../../src/modules/identity/rbac.js';
 import { utcMonth, requireCapacity } from '../../src/modules/quotas/quotas.service.js';
 import { seedDatabase } from '../../prisma/seed-data.js';
 import { fixture, executionData, insert } from '../persistence/fixtures.js';
@@ -154,6 +161,19 @@ test('ADMIN lista y consulta únicamente miembros propios sin hashes ni tokens',
   expect(list.body.total).toBe(5);
   expect(list.body.items.map((m: { id: string }) => m.id)).toContain(memberId(auditor));
   expect(JSON.stringify(list.body)).not.toMatch(/password|token_hash/);
+  for (const item of list.body.items)
+    expect(Object.keys(item).sort()).toEqual([
+      'email',
+      'first_name',
+      'id',
+      'joined_at',
+      'last_name',
+      'revoked_at',
+      'role',
+      'status',
+      'user_id',
+      'user_status',
+    ]);
   await owner.c.agent.get('/api/members/' + memberId(developer)).expect(200);
   await other.c.agent.get('/api/members/' + memberId(developer)).expect(404);
 });
@@ -313,6 +333,16 @@ test('reactivar cuenta plazas pendientes y no permite reactivar mediante invitac
   const invites = await a.c.agent.get('/api/invitations').expect(200);
   expect(invites.body.total).toBe(4);
   expect(JSON.stringify(invites.body)).not.toContain('token');
+  for (const item of invites.body.items)
+    expect(Object.keys(item).sort()).toEqual([
+      'created_at',
+      'email',
+      'expires_at',
+      'id',
+      'role',
+      'status',
+    ]);
+  await auditor.c.agent.get('/api/invitations').expect(403);
 });
 test('membresías no permiten trasladar empresa ni cambiar usuario por SQL', async () => {
   await expect(
@@ -1217,4 +1247,321 @@ test('cambio de rol de un responsable se indica explícitamente y exige reasigna
   ).toBe(409);
   await ok(a.c.send('patch', '/api/projects/' + p.id, { responsibleMembershipId: memberId(a) }));
   await ok(a.c.send('post', `/api/projects/${p.id}/status`, { status: 'ACTIVE' }));
+});
+
+const patchResources = ['project', 'environment', 'version', 'incident'] as const;
+type PatchResource = (typeof patchResources)[number];
+const privateText = 'Sensitive free text must stay outside the audit payload';
+async function patchFixture(resource: PatchResource) {
+  if (resource === 'project') {
+    const current = await project(owner);
+    const change = { name: privateText, responsibleMembershipId: memberId(owner) };
+    return {
+      actor: owner,
+      current,
+      path: '/api/projects/' + current.id,
+      eventType: 'project.edit',
+      same: {
+        name: ' Test project ',
+        description: null,
+        technology: null,
+        responsibleMembershipId: null,
+      },
+      change,
+      metadata: {
+        changedFields: ['name', 'responsible_membership_id'],
+        changes: { responsible_membership_id: { before: null, after: memberId(owner) } },
+      },
+      clear: { responsibleMembershipId: null },
+      clearMetadata: {
+        changedFields: ['responsible_membership_id'],
+        changes: { responsible_membership_id: { before: memberId(owner), after: null } },
+      },
+      edit: (services: BusinessServices) =>
+        services.projects.edit(owner.context, current.id, change),
+    };
+  }
+  if (resource === 'environment') {
+    const p = await project(owner);
+    const current = await ok(
+      owner.c.send('post', `/api/projects/${p.id}/environments`, {
+        name: 'Staging',
+        code: 'STAGING',
+      }),
+      201,
+    );
+    const change = { name: privateText, githubEnvironmentName: privateText, isActive: false };
+    return {
+      actor: owner,
+      current,
+      path: `/api/projects/${p.id}/environments/${current.id}`,
+      eventType: 'environment.edit',
+      same: { name: ' Staging ', githubEnvironmentName: null, isActive: true },
+      change,
+      metadata: {
+        changedFields: ['name', 'github_environment_name', 'is_active'],
+        changes: { is_active: { before: true, after: false } },
+      },
+      clear: { githubEnvironmentName: null },
+      clearMetadata: { changedFields: ['github_environment_name'], changes: {} },
+      edit: (services: BusinessServices) =>
+        services.projects.editEnvironment(owner.context, p.id, current.id, change),
+    };
+  }
+  if (resource === 'version') {
+    const current = await ok(
+      developer.c.send('post', `/api/projects/${graph.project}/versions`, versionBody()),
+      201,
+    );
+    const change = { releaseNotes: privateText };
+    return {
+      actor: developer,
+      current,
+      path: '/api/versions/' + current.id,
+      eventType: 'version.edit-notes',
+      same: { releaseNotes: ' ' + current.release_notes + ' ' },
+      change,
+      metadata: { changedFields: ['release_notes'], changes: {} },
+      clear: { releaseNotes: null },
+      clearMetadata: { changedFields: ['release_notes'], changes: {} },
+      edit: (services: BusinessServices) =>
+        services.versions.edit(developer.context, current.id, change),
+    };
+  }
+  const current = await ok(operator.c.send('post', '/api/incidents', incidentBody()), 201);
+  const change = {
+    title: privateText,
+    description: privateText,
+    severity: 'CRITICAL' as const,
+    assignedToMembershipId: memberId(operator),
+  };
+  return {
+    actor: operator,
+    current,
+    path: '/api/incidents/' + current.id,
+    eventType: 'incident.edit',
+    same: {
+      title: ' Manual incident ',
+      description: current.description,
+      severity: 'HIGH',
+      assignedToMembershipId: null,
+    },
+    change,
+    metadata: {
+      changedFields: ['title', 'description', 'severity', 'assigned_to_membership_id'],
+      changes: {
+        severity: { before: 'HIGH', after: 'CRITICAL' },
+        assigned_to_membership_id: { before: null, after: memberId(operator) },
+      },
+    },
+    clear: { assignedToMembershipId: null },
+    clearMetadata: {
+      changedFields: ['assigned_to_membership_id'],
+      changes: { assigned_to_membership_id: { before: memberId(operator), after: null } },
+    },
+    edit: (services: BusinessServices) =>
+      services.incidents.edit(operator.context, current.id, change),
+  };
+}
+async function resourceEvents(id: string) {
+  return (
+    await admin.query('SELECT * FROM outbox_events WHERE resource_id=$1 ORDER BY created_at,id', [
+      id,
+    ])
+  ).rows;
+}
+async function resourceSnapshot(resource: PatchResource, id: string) {
+  const tables = {
+    project: 'projects',
+    environment: 'environments',
+    version: 'versions',
+    incident: 'incidents',
+  };
+  return (await admin.query(`SELECT * FROM ${tables[resource]} WHERE id=$1`, [id])).rows[0];
+}
+
+test.each(patchResources)(
+  'PATCH %s idéntico no escribe; un cambio emite un único evento seguro y PENDING',
+  async (resource) => {
+    const f = await patchFixture(resource);
+    const before = await resourceSnapshot(resource, f.current.id);
+    const initialEvents = await resourceEvents(f.current.id);
+    const same = await ok(f.actor.c.send('patch', f.path, f.same));
+    expect(same).toEqual(f.current);
+    expect(await resourceSnapshot(resource, f.current.id)).toEqual(before);
+    expect(await resourceEvents(f.current.id)).toEqual(initialEvents);
+
+    const updated = await ok(f.actor.c.send('patch', f.path, { ...f.same, ...f.change }));
+    const events = await resourceEvents(f.current.id);
+    expect(events).toHaveLength(initialEvents.length + 1);
+    const emitted = events.find((e) => !initialEvents.some((old) => old.id === e.id));
+    expect(emitted).toMatchObject({
+      organization_id: orgId(f.actor),
+      resource_type: resource,
+      resource_id: f.current.id,
+      event_type: f.eventType,
+      actor_user_id: f.actor.profile.user.id,
+      actor_membership_id: memberId(f.actor),
+      status: 'PENDING',
+      payload: { action: f.eventType.split('.')[1], result: 'SUCCESS', metadata: f.metadata },
+    });
+    expect(JSON.stringify(emitted.payload)).not.toContain(privateText);
+    const snapshot = await resourceSnapshot(resource, f.current.id);
+    expect(await ok(f.actor.c.send('patch', f.path, f.change))).toEqual(updated);
+    expect(await resourceSnapshot(resource, f.current.id)).toEqual(snapshot);
+    expect(await resourceEvents(f.current.id)).toEqual(events);
+    if (resource === 'project' || resource === 'incident') {
+      const field = resource === 'project' ? 'responsibleMembershipId' : 'assignedToMembershipId';
+      await ok(f.actor.c.send('patch', f.path, { [field]: memberId(f.actor).toUpperCase() }));
+      expect(await resourceSnapshot(resource, f.current.id)).toEqual(snapshot);
+      expect(await resourceEvents(f.current.id)).toEqual(events);
+    }
+
+    await ok(f.actor.c.send('patch', f.path, f.clear));
+    const clearedEvents = await resourceEvents(f.current.id);
+    expect(clearedEvents).toHaveLength(events.length + 1);
+    expect(clearedEvents.find((e) => !events.some((old) => old.id === e.id))).toMatchObject({
+      status: 'PENDING',
+      payload: { metadata: f.clearMetadata },
+    });
+    const cleared = await resourceSnapshot(resource, f.current.id);
+    await ok(f.actor.c.send('patch', f.path, f.clear));
+    expect(await resourceSnapshot(resource, f.current.id)).toEqual(cleared);
+    expect(await resourceEvents(f.current.id)).toEqual(clearedEvents);
+  },
+);
+
+test.each(patchResources)(
+  'rollback de PATCH %s revierte el cambio y el evento ya insertado',
+  async (resource) => {
+    const f = await patchFixture(resource);
+    const before = await resourceSnapshot(resource, f.current.id);
+    const events = await resourceEvents(f.current.id);
+    let sawPending = false;
+    class RollbackTransactions extends BusinessTransactions {
+      override run<T>(
+        identity: AuthenticatedRequest,
+        capability: Capability,
+        write: boolean,
+        work: (context: BusinessContext) => Promise<T>,
+      ) {
+        return super.run(identity, capability, write, async (context) => {
+          await work(context);
+          const inserted = await context.tx.outbox_events.findMany({
+            where: { resource_id: f.current.id, event_type: f.eventType },
+          });
+          expect(inserted).toHaveLength(1);
+          expect(inserted[0]).toMatchObject({
+            status: 'PENDING',
+            payload: { metadata: f.metadata },
+          });
+          sawPending = true;
+          conflict('Forced business rollback after Outbox insert');
+        });
+      }
+    }
+    const failing = createBusinessServices(new RollbackTransactions(orm), store);
+    await expect(f.edit(failing)).rejects.toMatchObject({ status: 409 });
+    expect(sawPending).toBe(true);
+    expect(await resourceSnapshot(resource, f.current.id)).toEqual(before);
+    expect(await resourceEvents(f.current.id)).toEqual(events);
+  },
+);
+
+test('PATCH de proyecto con slug duplicado revierte campos y no confirma eventos', async () => {
+  const a = await project(owner),
+    b = await project(owner);
+  const before = await resourceSnapshot('project', a.id);
+  const events = await resourceEvents(a.id);
+  expect(
+    (
+      await owner.c.send('patch', '/api/projects/' + a.id, {
+        name: 'Rejected rename',
+        slug: b.slug,
+      })
+    ).status,
+  ).toBe(409);
+  expect(await resourceSnapshot('project', a.id)).toEqual(before);
+  expect(await resourceEvents(a.id)).toEqual(events);
+});
+
+test('PATCH idénticos mantienen las restricciones de archivo, proyecto activo, versión usada e incidente resuelto', async () => {
+  const p = await project(owner);
+  const env = await ok(
+    owner.c.send('post', `/api/projects/${p.id}/environments`, {
+      name: 'Staging',
+      code: 'STAGING',
+    }),
+    201,
+  );
+  await ok(owner.c.send('post', `/api/projects/${p.id}/archive`, {}));
+  const incident = await ok(operator.c.send('post', '/api/incidents', incidentBody()), 201);
+  await ok(
+    operator.c.send('post', `/api/incidents/${incident.id}/resolve`, {
+      resolutionNotes: 'Resolved with sufficient notes',
+    }),
+  );
+  const requests = [
+    {
+      actor: owner,
+      resource: 'project',
+      id: p.id,
+      path: '/api/projects/' + p.id,
+      body: { name: p.name },
+    },
+    {
+      actor: owner,
+      resource: 'environment',
+      id: env.id,
+      path: `/api/projects/${p.id}/environments/${env.id}`,
+      body: { name: env.name },
+    },
+    {
+      actor: developer,
+      resource: 'version',
+      id: graph.version,
+      path: '/api/versions/' + graph.version,
+      body: { releaseNotes: null },
+    },
+    {
+      actor: operator,
+      resource: 'incident',
+      id: incident.id,
+      path: '/api/incidents/' + incident.id,
+      body: { title: incident.title },
+    },
+  ] as const;
+  for (const f of requests) {
+    const before = await resourceSnapshot(f.resource, f.id);
+    const events = await resourceEvents(f.id);
+    expect((await f.actor.c.send('patch', f.path, f.body)).status).toBe(409);
+    expect(await resourceSnapshot(f.resource, f.id)).toEqual(before);
+    expect(await resourceEvents(f.id)).toEqual(events);
+  }
+});
+
+test('PATCH de rol idéntico conserva Outbox; un cambio registra los roles anterior y nuevo', async () => {
+  const a = await register(),
+    d = await invite(a, 'DEVELOPER');
+  const path = `/api/members/${memberId(d)}/role`;
+  const events = await resourceEvents(memberId(d));
+  await ok(a.c.send('patch', path, { role: 'DEVELOPER' }));
+  expect(await resourceEvents(memberId(d))).toEqual(events);
+  await ok(a.c.send('patch', path, { role: 'AUDITOR' }));
+  const updated = await resourceEvents(memberId(d));
+  expect(updated).toHaveLength(events.length + 1);
+  expect(updated.find((e) => !events.some((old) => old.id === e.id))).toMatchObject({
+    status: 'PENDING',
+    event_type: 'membership.role',
+    payload: {
+      metadata: {
+        previousRole: 'DEVELOPER',
+        role: 'AUDITOR',
+        previousStatus: 'ACTIVE',
+        status: 'ACTIVE',
+      },
+    },
+  });
+  await ok(a.c.send('patch', path, { role: 'AUDITOR' }));
+  expect(await resourceEvents(memberId(d))).toEqual(updated);
 });

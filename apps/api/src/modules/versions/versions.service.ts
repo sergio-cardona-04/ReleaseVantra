@@ -8,6 +8,7 @@ import {
   missing,
 } from '../business/context.js';
 import { pageArgs, pageResult, type Page } from '../business/validation.js';
+import { patchChanges } from '../business/patch.js';
 import type {
   createVersionSchema,
   editVersionSchema,
@@ -93,16 +94,20 @@ export class VersionsService {
   }
   edit(identity: AuthenticatedRequest, id: string, input: z.infer<typeof editVersionSchema>) {
     return this.transactions.run(identity, 'version.write', true, async (context) => {
+      await context.tx.$queryRaw`SELECT id FROM public.versions WHERE id=${id}::uuid FOR UPDATE`;
       const version = missing(await context.tx.versions.findFirst({ where: { id } }));
       await activeProject(context, version.project_id);
-      await context.tx.$queryRaw`SELECT id FROM public.versions WHERE id=${id}::uuid FOR UPDATE`;
       if (await context.tx.deployment_requests.count({ where: { version_id: id } }))
         conflict('Una versión utilizada conserva sus metadatos históricos.');
+      const { data, metadata, hasChanges } = patchChanges(version, {
+        release_notes: input.releaseNotes ?? null,
+      });
+      if (!hasChanges) return version;
       const result = await context.tx.versions.update({
         where: { id },
-        data: { release_notes: input.releaseNotes ?? null },
+        data,
       });
-      await event(context, 'version', id, 'edit-notes');
+      await event(context, 'version', id, 'edit-notes', metadata);
       return result;
     });
   }

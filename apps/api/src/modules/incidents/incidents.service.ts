@@ -10,6 +10,7 @@ import {
   missing,
 } from '../business/context.js';
 import { pageArgs, pageResult } from '../business/validation.js';
+import { patchChanges } from '../business/patch.js';
 import type {
   createIncidentSchema,
   editIncidentSchema,
@@ -113,18 +114,25 @@ export class IncidentsService {
       if (['RESOLVED', 'CLOSED'].includes(incident.status))
         conflict('El incidente resuelto conserva sus metadatos.');
       await assignee(context, input.assignedToMembershipId, ['ADMIN', 'OPERATOR']);
+      const { data, metadata, hasChanges } = patchChanges(
+        incident,
+        {
+          title: input.title,
+          description: input.description,
+          severity: input.severity,
+          assigned_to_membership_id:
+            typeof input.assignedToMembershipId === 'string'
+              ? input.assignedToMembershipId.toLowerCase()
+              : input.assignedToMembershipId,
+        },
+        ['severity', 'assigned_to_membership_id'],
+      );
+      if (!hasChanges) return incident;
       const updated = await context.tx.incidents.update({
         where: { id },
-        data: {
-          ...(input.title !== undefined ? { title: input.title } : {}),
-          ...(input.description !== undefined ? { description: input.description } : {}),
-          ...(input.severity !== undefined ? { severity: input.severity } : {}),
-          ...(input.assignedToMembershipId !== undefined
-            ? { assigned_to_membership_id: input.assignedToMembershipId }
-            : {}),
-        },
+        data,
       });
-      await event(context, 'incident', id, 'edit');
+      await event(context, 'incident', id, 'edit', metadata);
       return updated;
     });
   }

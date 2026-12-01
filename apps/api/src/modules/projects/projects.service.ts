@@ -11,6 +11,7 @@ import {
 } from '../business/context.js';
 import { pageArgs, pageResult, type Page } from '../business/validation.js';
 import { requireCapacity } from '../quotas/quotas.service.js';
+import { patchChanges } from '../business/patch.js';
 import type {
   CreateProject,
   EditProject,
@@ -96,17 +97,23 @@ export class ProjectsService {
       const current = missing(await context.tx.projects.findFirst({ where: { id } }));
       if (current.status === 'ARCHIVED') conflict('El proyecto archivado es de solo consulta.');
       await assignee(context, input.responsibleMembershipId, ['ADMIN', 'DEVELOPER']);
-      const data: Prisma.projectsUncheckedUpdateInput = {
-        ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.slug !== undefined ? { slug: input.slug } : {}),
-        ...(input.description !== undefined ? { description: input.description } : {}),
-        ...(input.technology !== undefined ? { technology: input.technology } : {}),
-        ...(input.responsibleMembershipId !== undefined
-          ? { responsible_membership_id: input.responsibleMembershipId }
-          : {}),
-      };
+      const { data, metadata, hasChanges } = patchChanges(
+        current,
+        {
+          name: input.name,
+          slug: input.slug,
+          description: input.description,
+          technology: input.technology,
+          responsible_membership_id:
+            typeof input.responsibleMembershipId === 'string'
+              ? input.responsibleMembershipId.toLowerCase()
+              : input.responsibleMembershipId,
+        },
+        ['responsible_membership_id'],
+      );
+      if (!hasChanges) return current;
       const updated = await context.tx.projects.update({ where: { id }, data });
-      await event(context, 'project', id, 'edit');
+      await event(context, 'project', id, 'edit', metadata);
       return updated;
     });
   }
@@ -169,20 +176,24 @@ export class ProjectsService {
   ) {
     return this.transactions.run(identity, 'project.manage', true, async (context) => {
       await activeProject(context, id);
-      missing(
+      const current = missing(
         await context.tx.environments.findFirst({ where: { id: environmentId, project_id: id } }),
       );
+      const { data, metadata, hasChanges } = patchChanges(
+        current,
+        {
+          name: input.name,
+          github_environment_name: input.githubEnvironmentName,
+          is_active: input.isActive,
+        },
+        ['is_active'],
+      );
+      if (!hasChanges) return current;
       const environment = await context.tx.environments.update({
         where: { id: environmentId },
-        data: {
-          ...(input.name !== undefined ? { name: input.name } : {}),
-          ...(input.githubEnvironmentName !== undefined
-            ? { github_environment_name: input.githubEnvironmentName }
-            : {}),
-          ...(input.isActive !== undefined ? { is_active: input.isActive } : {}),
-        },
+        data,
       });
-      await event(context, 'environment', environmentId, 'edit');
+      await event(context, 'environment', environmentId, 'edit', metadata);
       return environment;
     });
   }

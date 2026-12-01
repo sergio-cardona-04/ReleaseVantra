@@ -92,3 +92,36 @@ El bloqueo conservador serializa operaciones por empresa; requiere evaluación d
 Reutilizables: autorización transaccional con sesión/rol vigente, capacidades, contexto RLS, proyectos/ambientes, versiones PENDING y referencias históricas, membresías válidas, consulta de plan/beneficios/cuotas y Outbox atómico. A6 deberá añadir sus propias políticas, snapshots y reglas de aprobación sin sustituir estos controles. La preparación contable para A8 no habilita pipelines. **A5 termina para revisión; no se desarrolla A6.**
 
 Índice: [API](api.md), [arquitectura/seguridad](architecture-security.md), [miembros/suscripciones](members-subscriptions.md), [cuotas](quotas.md), [recursos](projects-versions-incidents.md), [pruebas](testing.md).
+
+## 18. Revisión de auditoría A5 — 2026-11-30
+
+Trabajo exclusivamente local en `feat/006-fase-a5`, con Node 26.10.0 y npm 11.19.1. Esta revisión complementa los resultados históricos anteriores.
+
+### Cambios
+
+- Proyectos, ambientes, versiones e incidentes usan una comparación común de campos editables. Un PATCH idéntico devuelve el recurso actual sin UPDATE, sin alterar updated_at y sin otro evento. Se consideran texto normalizado, NULL/false, campos omitidos y UUID de asignaciones en mayúsculas. Las restricciones empresariales se ejecutan antes de devolver el recurso sin cambios.
+- Un PATCH real actualiza solo campos distintos y genera un evento PENDING en la misma transacción. Metadata incluye changedFields y changes con before/after únicamente para asignaciones, activación y severidad. Los valores de textos libres se omiten para no duplicar posibles secretos; nunca se copia el body. Los nombres de eventos, respuestas válidas y restricciones de integridad se conservan. La versión se lee después de bloquear su fila.
+- El PATCH de rol ya era idempotente y registraba rol/estado anterior y nuevo. Se conserva su implementación SQL y se agrega regresión explícita.
+- MembershipsService.list sustituye registros genéricos por contratos Zod estrictos separados para miembros e invitaciones, con tipos, enums, UUID, correo, fechas y total validado. Rechaza claves extra y estructuras inválidas con error interno genérico sin exponer contenido del broker. ADMIN/AUDITOR conservan sus permisos; invitaciones solo ADMIN.
+- Se agregan once casos empresariales y quince de contrato. El rollback se provoca después de insertar y observar el evento PENDING dentro de la transacción, y se compara el recurso y Outbox completos tras el fallo. También se cubren conflicto de unicidad, restricciones históricas ante valores idénticos y claves exactas de las respuestas.
+
+No se requieren cambios SQL: las seis migraciones existentes, schema Prisma, seed, shared y frontend A2 permanecen sin modificaciones. No se implementan A6, DynamoDB ni workers A9. No se hace commit, push ni merge.
+
+### Validación de esta revisión
+
+| Comando                 | Resultado real local                                                             |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `npm run check`         | Aprobado: formato, lint, tipos, 37 pruebas unitarias/HTTP y compilación completa |
+| `npm run test:business` | 84/84 aprobadas, incluidas las once regresiones nuevas                           |
+| `npm run test:auth`     | 44/44 aprobadas                                                                  |
+| `npm run db:test`       | 49/49 aprobadas                                                                  |
+
+`npm run test:e2e -- --workers=2`: 44/44 aprobadas en Chromium, 1,3 minutos.
+
+Después de corregir las pruebas de rollback se repitieron ESLint y TypeScript de API con resultado aprobado. Las suites PostgreSQL aplicaron las seis migraciones desde cero y eliminaron únicamente sus bases temporales.
+
+Incidencias reales: el primer intento empresarial no conectó porque Docker Desktop estaba detenido; se inició Docker Desktop y el servicio Compose existente sin recrear datos. En la primera ejecución completa, 80/84 pasaron y cuatro pruebas nuevas esperaban incorrectamente 500 para una excepción genérica que el servicio convierte en 503. Se corrigió la inyección para provocar un conflicto empresarial 409 después de insertar Outbox; la repetición completa aprobó 84/84 sin cambiar el manejo de errores productivo ni reducir las comprobaciones de rollback.
+
+Resultado final: **258 pruebas aprobadas** (37 + 84 + 44 + 49 + 44). Formato de la documentación y `git diff --check` aprobados. Sin cambios en `apps/web`, `apps/api/prisma` ni `packages/shared`; únicamente API/pruebas empresariales A5 y documentación en esta carpeta. CI remoto no ejecutado.
+
+Se tomaron dos snapshots de solo lectura durante la validación sobre las 26 tablas públicas de desarrollo: mismas 55 filas y SHA-256 agregado `9c3172e79ad45d99a1b677d40bb25b4ac0e9d826f6773abee1bce4b8e269cf86`. Al terminar no quedaron bases `releasevantra_test_*`. Desarrollo y volumen conservados; Docker/PostgreSQL quedan activos. No se aplicaron migraciones nuevas ni se eliminaron datos de desarrollo.
